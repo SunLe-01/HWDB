@@ -1,0 +1,6 @@
+debug: false
+
+logging:
+  level:
+    root: WARN
+    com.huaweidb: INFO

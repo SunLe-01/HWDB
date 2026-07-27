@@ -57,3 +57,20 @@ jobs:
       - run: chmod +x mvnw
       - name: Sonatype OSS Index dependency audit
         run: ./mvnw -B -Pdependency-audit -DskipTests verify
+
+  infrastructure:
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_ADMIN_PASSWORD: ci-only-Postgres-4mQ8xR2vK7nT
+      DATABASE_PASSWORD: ci-only-Metadata-8vR2mQ7xK4nT
+      AUDIT_DATABASE_PASSWORD: ci-only-Audit-2xK8mQ4vR7nT
+      REDIS_PASSWORD: ci-only-Redis-9mQ2xR7vK4nT
+      LLM_BASE_URL: https://model.test.invalid/v1
+      LLM_API_KEY: ci-only-Llm-6xR2mQ9vK4nT
+      LLM_MODEL: ci-test-model
+      JWT_SIGNING_KEY: ci-only-Jwt-8mQ2xR7vK4nT9pW5
+      SERVICE_SIGNING_KEY: ci-only-Service-4xR8mQ2vK7nT9pW5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate local infrastructure manifest
+        run: docker compose -f infra/compose/compose.yml config --quiet

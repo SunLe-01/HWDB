@@ -19,7 +19,9 @@
     <description>Controlled intelligent data-query platform</description>
 
     <modules>
+        <module>libs/config-security</module>
         <module>apps/server</module>
+        <module>apps/query-proxy</module>
     </modules>
 
     <properties>
@@ -34,6 +36,7 @@
         <maven-enforcer-plugin.version>3.6.3</maven-enforcer-plugin.version>
         <jacoco-maven-plugin.version>0.8.14</jacoco-maven-plugin.version>
         <ossindex-maven-plugin.version>3.2.0</ossindex-maven-plugin.version>
+        <flyway-maven-plugin.version>11.14.1</flyway-maven-plugin.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     </properties>
@@ -178,6 +181,7 @@
                 <configuration>
                     <excludes>
                         <exclude>com/huaweidb/HuaweiDbApplication.class</exclude>
+                        <exclude>com/huaweidb/queryproxy/QueryProxyApplication.class</exclude>
                     </excludes>
                 </configuration>
                 <executions>

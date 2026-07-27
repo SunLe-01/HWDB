@@ -1,6 +1,29 @@
 spring:
   application:
     name: huaweidb-server
+  profiles:
+    default: dev
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+    hikari:
+      connection-timeout: ${DATABASE_CONNECTION_TIMEOUT_MS:5000}
+      maximum-pool-size: ${DATABASE_MAXIMUM_POOL_SIZE:10}
+      minimum-idle: 0
+  flyway:
+    enabled: true
+    locations: classpath:db/migration/metadata
+    schemas: metadata
+    create-schemas: true
+    validate-migration-naming: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: metadata
   threads:
     virtual:
       enabled: true
@@ -17,3 +40,33 @@ management:
   endpoint:
     health:
       show-details: never
+
+huaweidb:
+  environment: ${HUAWEIDB_ENV}
+  metadata-database:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+    connection-timeout: ${DATABASE_CONNECTION_TIMEOUT:5s}
+  audit-database:
+    url: ${AUDIT_DATABASE_URL}
+    username: ${AUDIT_DATABASE_USERNAME}
+    password: ${AUDIT_DATABASE_PASSWORD}
+    connection-timeout: ${AUDIT_DATABASE_CONNECTION_TIMEOUT:5s}
+  redis:
+    url: ${REDIS_URL}
+    password: ${REDIS_PASSWORD}
+    timeout: ${REDIS_TIMEOUT:2s}
+  llm:
+    base-url: ${LLM_BASE_URL}
+    api-key: ${LLM_API_KEY}
+    model: ${LLM_MODEL}
+    connect-timeout: ${LLM_CONNECT_TIMEOUT:5s}
+    read-timeout: ${LLM_READ_TIMEOUT:60s}
+  security:
+    jwt-signing-key: ${JWT_SIGNING_KEY}
+    service-signing-key: ${SERVICE_SIGNING_KEY}
+  query-proxy:
+    endpoint: ${QUERY_PROXY_ENDPOINT:http://127.0.0.1:8081}
+    connect-timeout: ${QUERY_PROXY_CONNECT_TIMEOUT:2s}
+    read-timeout: ${QUERY_PROXY_READ_TIMEOUT:30s}

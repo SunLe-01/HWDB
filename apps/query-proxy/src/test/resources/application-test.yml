@@ -1,0 +1,7 @@
+debug: false
+
+QUERY_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3306/dbgpt_retail_analytics
+QUERY_DATASOURCE_USERNAME: test_readonly
+QUERY_DATASOURCE_PASSWORD: test-only-QueryDb-7vN2mQ9x
+SERVICE_SIGNING_KEY: test-only-Service-7mQ2xR9vK4nT8pW5
+HUAWEIDB_ENV: test

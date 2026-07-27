@@ -1,0 +1,16 @@
+customer_addresses
+customers
+inventory_balances
+order_returns
+payments
+product_categories
+product_price_history
+products
+regions
+return_items
+sales_order_items
+sales_orders
+shipment_events
+shipments
+suppliers
+warehouses

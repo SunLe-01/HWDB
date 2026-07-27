@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: huaweidb-query-proxy
+  profiles:
+    default: dev
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+
+server:
+  address: ${HUAWEIDB_QUERY_PROXY_ADDRESS:127.0.0.1}
+  port: ${HUAWEIDB_QUERY_PROXY_PORT:8081}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+huaweidb:
+  query-proxy:
+    environment: ${HUAWEIDB_ENV}
+    datasource-url: ${QUERY_DATASOURCE_URL}
+    datasource-username: ${QUERY_DATASOURCE_USERNAME}
+    datasource-password: ${QUERY_DATASOURCE_PASSWORD}
+    service-signing-key: ${SERVICE_SIGNING_KEY}
+    connection-timeout: ${QUERY_DATASOURCE_CONNECTION_TIMEOUT:5s}
+    query-timeout: ${QUERY_DATASOURCE_QUERY_TIMEOUT:30s}
+    maximum-pool-size: ${QUERY_DATASOURCE_MAXIMUM_POOL_SIZE:4}

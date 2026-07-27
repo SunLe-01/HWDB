@@ -1,0 +1,137 @@
+name: huaweidb
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.1-pg17
+    user: postgres
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?required}
+      METADATA_DATABASE_PASSWORD: ${DATABASE_PASSWORD:?required}
+      AUDIT_DATABASE_PASSWORD: ${AUDIT_DATABASE_PASSWORD:?required}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../postgres/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - metadata
+      - loopback
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d huaweidb_metadata"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  redis:
+    image: redis:8.2.3-alpine
+    user: redis
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?required}
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        umask 077
+        printf 'user default off\nuser huaweidb on >%s ~* +@read +@write +@connection +@pubsub +@scripting -@dangerous\n' "$${REDIS_PASSWORD}" > /tmp/users.acl
+        exec redis-server --appendonly yes --aclfile /tmp/users.acl
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - metadata
+      - loopback
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --user huaweidb --pass \"$${REDIS_PASSWORD}\" ping | grep PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ../..
+      dockerfile: apps/server/Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DEBUG: "false"
+      HUAWEIDB_ENV: dev
+      HUAWEIDB_SERVER_ADDRESS: 0.0.0.0
+      DATABASE_URL: jdbc:postgresql://postgres:5432/huaweidb_metadata
+      DATABASE_USERNAME: huaweidb_metadata
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?required}
+      AUDIT_DATABASE_URL: jdbc:postgresql://postgres:5432/huaweidb_audit
+      AUDIT_DATABASE_USERNAME: huaweidb_audit
+      AUDIT_DATABASE_PASSWORD: ${AUDIT_DATABASE_PASSWORD:?required}
+      REDIS_URL: redis://redis:6379/0
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?required}
+      LLM_BASE_URL: ${LLM_BASE_URL:?required}
+      LLM_API_KEY: ${LLM_API_KEY:?required}
+      LLM_MODEL: ${LLM_MODEL:?required}
+      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?required}
+      SERVICE_SIGNING_KEY: ${SERVICE_SIGNING_KEY:?required}
+      QUERY_PROXY_ENDPOINT: http://host.docker.internal:8081
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    user: "10001:10001"
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    networks:
+      - frontend
+      - metadata
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 15
+      start_period: 20s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:${API_PORT:-8080}
+    environment:
+      HOSTNAME: 0.0.0.0
+      PORT: 3000
+    user: "10001:10001"
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    networks:
+      - frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:3000"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+networks:
+  frontend:
+    driver: bridge
+  metadata:
+    internal: true
+  loopback:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.host_binding_ipv4: "127.0.0.1"
+
+volumes:
+  postgres-data:
+  redis-data:

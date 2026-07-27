@@ -39,8 +39,8 @@
 | 顺序 | ID | 优先级 | 任务 | 依赖 | 状态 |
 | --- | --- | --- | --- | --- | --- |
 | 1 | HDB-001 | P0 | 仓库、工具链与本地基线 | 无 | DONE |
-| 2 | HDB-002 | P0 | 配置、Secret 与环境隔离 | HDB-001 | TODO |
-| 3 | HDB-003 | P0 | 本地基础设施与只读数据源 | HDB-001、HDB-002 | TODO |
+| 2 | HDB-002 | P0 | 配置、Secret 与环境隔离 | HDB-001 | DONE |
+| 3 | HDB-003 | P0 | 本地基础设施与只读数据源 | HDB-001、HDB-002 | DONE |
 | 4 | HDB-004 | P0 | 共享契约、错误模型与请求上下文 | HDB-001 | TODO |
 | 5 | HDB-010 | P0 | 模拟身份与组织属性 | HDB-002、HDB-003、HDB-004 | TODO |
 | 6 | HDB-011 | P0 | RBAC/ABAC 策略决策与数据约束 | HDB-010 | TODO |
@@ -140,6 +140,18 @@ Modulith/ArchUnit 建立自己的模块边界，不复制其原仓库包结构�
 **Review 要点**：重点搜索密钥硬编码、日志参数/`toString()`/Jackson 序列化泄露、Actuator
 或调试端点默认开放，以及测试绕过配置校验的路径。
 
+**实施记录（2026-07-27，状态：DONE）**：
+
+- 类型安全配置：API 与 Query Proxy 分别使用 `HuaweiDbProperties`、`QueryProxyProperties`，
+  通过 Bean Validation、`SecretPolicy` 和 `RuntimeProfileGuard` 校验必填项、协议、超时、
+  环境/Profile 一致性、弱密钥和 staging 调试开关。
+- Secret 隔离：`.env.server.local`、`.env.query-proxy.local`、`.env.compose.local` 由脚本一次性
+  生成且被 Git 忽略；API/Compose 不接收 `QUERY_DATASOURCE_*`，测试只使用独立假 Secret。
+- 日志安全：`SecretValue` 的字符串/Jackson 表达固定为 `[REDACTED]`；JSON Encoder 只允许
+  安全 MDC 字段，并对认证头、Cookie、API Key、数据库密码、Token、邮箱和手机号脱敏。
+- 验收证据：缺失配置、弱 Secret、staging 调试、配置序列化和日志泄露回归测试均通过；
+  `scripts/verify.ps1` 的 Secret 扫描覆盖 115 个受控文件，未发现已声明机密或本地配置文件。
+
 ### HDB-003：本地基础设施与只读数据源
 
 **目标**：提供一致的开发依赖，并使 MySQL 成为受控的只读数据源。
@@ -164,6 +176,23 @@ HikariCP/JDBC Adapter 并限制在 Query Proxy 模块，不得复用数据库直
 
 **Review 要点**：检查端口不无条件绑定 `0.0.0.0`、容器未以 root 运行、生产配置不挂载
 开发 `.env`、MySQL 授权范围精确到库/表或视图。
+
+**实施记录（2026-07-27，状态：DONE）**：
+
+- 本地栈：Compose 已运行 pgvector PostgreSQL、Redis、API 和 Web，均使用非 root 用户、
+  健康检查、持久卷及 `127.0.0.1` 端口；`metadata` 为内部网络，`loopback` 只负责宿主回环
+  发布，`frontend` 承载 Web/API 和模型端点出站访问。
+- WSL 兼容：容器封装优先使用 Windows Docker，否则自动使用 `Ubuntu-24.04` WSL Docker；
+  WSL 模式由项目 PID keepalive 保持 daemon 存活，`dev-down.ps1` 精确终止该项目进程。
+- 元数据迁移：空卷初始化独立 metadata/audit 数据库与非超级用户角色，两套 Flyway
+  `V1` history 均为成功；Hibernate 固定 `ddl-auto=validate`，应用启动时不修改 Schema。
+- 数据源边界：MySQL Driver/Hikari 只存在于独立 `apps/query-proxy` 进程；Server 测试证明
+  无 MySQL Driver、无应用 JDBC 依赖且 Compose API 环境不含 MySQL 凭据。
+- 最小权限：`huaweidb_query_ro@127.0.0.1` 仅对 16 个清单对象拥有 `SELECT`；实测查询成功，
+  INSERT、UPDATE、DELETE、临时 DDL 和 GRANT 均失败，Query Proxy 只监听 `127.0.0.1:8081`。
+- 验收证据：`dev-up.ps1` 从迁移到四服务健康检查完整通过；metadata/audit Flyway history、
+  PostgreSQL 角色、Redis ACL、API/Web/Query Proxy 健康端点均已运行验证；`verify.ps1` 和
+  `dependency-audit.ps1` 通过且无已知依赖漏洞。
 
 ### HDB-004：共享契约、错误模型与请求上下文
 

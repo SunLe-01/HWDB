@@ -1,0 +1,22 @@
+debug: false
+
+DATABASE_URL: jdbc:h2:mem:metadata;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+DATABASE_USERNAME: test_metadata
+DATABASE_PASSWORD: test-only-Metadata-7fQ2kP9x
+AUDIT_DATABASE_URL: jdbc:h2:mem:audit;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+AUDIT_DATABASE_USERNAME: test_audit
+AUDIT_DATABASE_PASSWORD: test-only-Audit-9xK4mQ8v
+REDIS_URL: redis://127.0.0.1:6379/15
+REDIS_PASSWORD: test-only-Redis-3rT8vW2n
+LLM_BASE_URL: https://model.test.invalid/v1
+LLM_API_KEY: test-only-LlmKey-8wR2mN7q
+LLM_MODEL: test-model
+JWT_SIGNING_KEY: test-only-Jwt-4nR8xP2vM7kQ9sT6Aa
+SERVICE_SIGNING_KEY: test-only-Service-7mQ2xR9vK4nT8pW5
+QUERY_PROXY_ENDPOINT: http://127.0.0.1:8081
+HUAWEIDB_ENV: test
+
+logging:
+  level:
+    root: WARN
+    com.huaweidb: INFO

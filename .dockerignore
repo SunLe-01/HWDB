@@ -1,0 +1,14 @@
+.git
+.github
+.codegraph
+.env
+.env.*
+!.env.example
+.logs
+.tools
+**/.next
+**/node_modules
+**/target
+coverage
+out
+*.log

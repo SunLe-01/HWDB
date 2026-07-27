@@ -5,6 +5,10 @@ $ErrorActionPreference = "Stop"
 & "$PSScriptRoot\scan-secrets.ps1" -AllFiles
 & "$PSScriptRoot\mvnw.ps1" -q verify
 Assert-LastExitCode "Maven verification"
+corepack pnpm contracts:check
+Assert-LastExitCode "Generated contract check"
+corepack pnpm typecheck:contracts
+Assert-LastExitCode "Contract TypeScript check"
 corepack pnpm format:check
 Assert-LastExitCode "Frontend format check"
 corepack pnpm lint:web

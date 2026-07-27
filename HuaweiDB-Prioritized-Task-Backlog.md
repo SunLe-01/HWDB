@@ -41,7 +41,7 @@
 | 1 | HDB-001 | P0 | 仓库、工具链与本地基线 | 无 | DONE |
 | 2 | HDB-002 | P0 | 配置、Secret 与环境隔离 | HDB-001 | DONE |
 | 3 | HDB-003 | P0 | 本地基础设施与只读数据源 | HDB-001、HDB-002 | DONE |
-| 4 | HDB-004 | P0 | 共享契约、错误模型与请求上下文 | HDB-001 | TODO |
+| 4 | HDB-004 | P0 | 共享契约、错误模型与请求上下文 | HDB-001 | DONE |
 | 5 | HDB-010 | P0 | 模拟身份与组织属性 | HDB-002、HDB-003、HDB-004 | TODO |
 | 6 | HDB-011 | P0 | RBAC/ABAC 策略决策与数据约束 | HDB-010 | TODO |
 | 7 | HDB-020 | P0 | 语义目录与 Join Graph | HDB-003、HDB-004 | TODO |
@@ -218,6 +218,29 @@ Java 与 TypeScript 契约测试一致。
 
 **Review 要点**：禁止把内部异常、堆栈、SQL、凭据直接返回浏览器；检查契约不依赖内部
 ORM 对象；所有新增端点使用统一错误模型。
+
+**实施记录（2026-07-27，状态：DONE）**：
+
+- 契约权威源：建立 8 份 JSON Schema Draft 2020-12 v1 契约，OpenAPI 3.1 通过外部引用复用
+  相同 Schema；`contracts/java` 提供不可变 Java record，TypeScript 由
+  `json-schema-to-typescript` 固定版本生成，不复制维护跨端 DTO。
+- 兼容性：`contracts/compatibility/v1-baseline.json` 固化已发布字段、必填集合、稳定枚举和
+  `contract_version`；测试禁止删除 v1 字段/枚举、添加 v1 必填字段或造成 Java/Schema/
+  OpenAPI 漂移。Query IR 仅提供最小结构，不提前实现 HDB-030 校验或 SQL 能力。
+- 请求上下文：最高优先级 Filter 校验或生成 `X-Request-ID`，从合法 W3C `traceparent`
+  传播 32 位 trace ID，否则使用安全随机值；上下文同步写入 ThreadLocal、MDC 和
+  OpenTelemetry Context，并在请求结束或异常路径恢复/清理。Filter 通过基础设施注册对象
+  接入，避免 Spring Modulith 可观测代理破坏 Servlet Filter 生命周期。
+- 错误边界：发布 11 个稳定错误码，以 Spring `ProblemDetail` 返回
+  `application/problem+json`；已知错误、参数校验、资源不存在和未知异常均有显式映射，
+  响应只使用固定安全描述，不返回异常消息、SQL、JDBC URL、凭据或堆栈。
+- 测试与门禁：覆盖合法/缺失/恶意/重复 request ID、W3C trace 传播、响应头/body/MDC/OTel
+  一致性、嵌套上下文恢复、未知异常脱敏、所有错误状态、契约不可变快照和真实随机端口
+  Tomcat 启动；CI、pre-commit 和 `verify.ps1` 均执行契约漂移与 TypeScript 编译检查。
+- 验收证据：`scripts/verify.ps1`、`scripts/dependency-audit.ps1`、`git diff --check` 通过，
+  无已知依赖漏洞；Compose API 镜像从新增共享模块成功构建，API/Web/Query Proxy 均健康。
+  实测状态接口传播相同 request/trace ID、恶意 ID 被替换，未知路径返回版本化 404
+  ProblemDetail；本任务无数据库迁移或持久化状态。
 
 ## 4. P0 身份、权限与语义任务
 

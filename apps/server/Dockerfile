@@ -4,11 +4,13 @@ WORKDIR /workspace
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
 COPY libs/config-security/pom.xml libs/config-security/pom.xml
+COPY contracts/java/pom.xml contracts/java/pom.xml
 COPY apps/server/pom.xml apps/server/pom.xml
 COPY apps/query-proxy/pom.xml apps/query-proxy/pom.xml
 RUN chmod +x mvnw && ./mvnw -q -pl apps/server -am dependency:go-offline
 
 COPY libs/config-security/src libs/config-security/src
+COPY contracts/java/src contracts/java/src
 COPY apps/server/src apps/server/src
 RUN ./mvnw -q -pl apps/server -am -DskipTests package
 

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/policy-decision.schema.json",
+  "title": "PolicyDecision",
+  "type": "object",
+  "$defs": {
+    "PolicyObligation": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["ROW_FILTER", "COLUMN_MASK", "MAX_ROWS", "AUDIT_REQUIRED"]
+        },
+        "resource_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "value": { "type": ["string", "null"], "maxLength": 512 }
+      },
+      "required": ["type", "resource_id", "value"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "decision_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "effect": { "type": "string", "enum": ["ALLOW", "DENY"] },
+    "subject_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "policy_version": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "reason_codes": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+      "uniqueItems": true,
+      "maxItems": 32
+    },
+    "obligations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/PolicyObligation" },
+      "maxItems": 128
+    }
+  },
+  "required": [
+    "contract_version",
+    "decision_id",
+    "effect",
+    "subject_id",
+    "policy_version",
+    "reason_codes",
+    "obligations"
+  ],
+  "additionalProperties": false
+}

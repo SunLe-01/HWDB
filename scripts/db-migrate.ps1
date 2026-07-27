@@ -13,6 +13,10 @@ if ($LASTEXITCODE -ne 0) {
 if ($LASTEXITCODE -ne 0) {
     throw "Unable to install the config-security module for Flyway dependency resolution."
 }
+& "$PSScriptRoot\mvnw.ps1" -q -pl contracts/java -DskipTests install
+if ($LASTEXITCODE -ne 0) {
+    throw "Unable to install the shared-contracts module for Flyway dependency resolution."
+}
 
 function Invoke-FlywayMigration {
     param(

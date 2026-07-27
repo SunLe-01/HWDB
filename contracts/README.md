@@ -2,8 +2,14 @@
 
 `contracts` is the only cross-application contract authority.
 
-- `jsonschema/` contains versioned JSON Schemas.
-- OpenAPI and generated TypeScript contracts will be introduced by HDB-004.
+- `jsonschema/` contains strict, versioned JSON Schemas and is authoritative for DTO shapes.
+- `openapi/` defines HTTP operations and references the same JSON Schemas.
+- `java/` contains immutable Java records that are tested against the Schema property names.
+- `typescript/generated/` is generated from JSON Schema by `scripts/generate-contracts.mjs`.
+- `compatibility/` freezes every published v1 property, required field, and stable enum value.
 
-The HDB-001 backend test suite verifies that every committed JSON Schema is valid JSON and declares
-the required draft, identifier, and root object type.
+Run `pnpm contracts:generate` after an approved Schema change. CI runs `pnpm contracts:check` and
+`pnpm typecheck:contracts`; Java tests reject removal of published properties/enum values, addition of
+required v1 fields, version removal, or drift between Java record JSON names and the Schemas. Breaking
+changes require a new versioned Schema and an explicit compatibility baseline; never edit v1 semantics
+in place.

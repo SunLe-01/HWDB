@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/subject-context.schema.json",
+  "title": "SubjectContext",
+  "type": "object",
+  "$defs": {
+    "SubjectAttribute": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "value": { "type": "string", "minLength": 1, "maxLength": 256 }
+      },
+      "required": ["name", "value"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "subject_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "subject_type": { "type": "string", "enum": ["USER", "SERVICE", "SYSTEM"] },
+    "organization_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "roles": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+      "uniqueItems": true,
+      "maxItems": 64
+    },
+    "attributes": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/SubjectAttribute" },
+      "maxItems": 128
+    }
+  },
+  "required": [
+    "contract_version",
+    "subject_id",
+    "subject_type",
+    "organization_id",
+    "roles",
+    "attributes"
+  ],
+  "additionalProperties": false
+}

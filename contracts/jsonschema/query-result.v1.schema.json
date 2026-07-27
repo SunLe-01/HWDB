@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/query-result.schema.json",
+  "title": "QueryResult",
+  "type": "object",
+  "$defs": {
+    "ResultColumn": {
+      "type": "object",
+      "properties": {
+        "column_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "data_type": {
+          "type": "string",
+          "enum": ["STRING", "INTEGER", "DECIMAL", "BOOLEAN", "DATE", "TIMESTAMP"]
+        },
+        "masked": { "type": "boolean" }
+      },
+      "required": ["column_id", "label", "data_type", "masked"],
+      "additionalProperties": false
+    },
+    "ResultCell": {
+      "type": "object",
+      "properties": {
+        "column_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "value": { "type": ["string", "null"], "maxLength": 4096 }
+      },
+      "required": ["column_id", "value"],
+      "additionalProperties": false
+    },
+    "ResultRow": {
+      "type": "object",
+      "properties": {
+        "cells": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ResultCell" },
+          "maxItems": 256
+        }
+      },
+      "required": ["cells"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "query_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "presentation": {
+      "type": "string",
+      "enum": ["TABLE", "TEXT", "BAR", "LINE", "PIE", "KPI"]
+    },
+    "summary": { "type": ["string", "null"], "maxLength": 4096 },
+    "columns": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/ResultColumn" },
+      "maxItems": 256
+    },
+    "rows": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/ResultRow" },
+      "maxItems": 10000
+    }
+  },
+  "required": [
+    "contract_version",
+    "query_id",
+    "generated_at",
+    "presentation",
+    "summary",
+    "columns",
+    "rows"
+  ],
+  "additionalProperties": false
+}

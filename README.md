@@ -3,7 +3,8 @@
 HuaweiDB is a Java-based internal intelligent data-query platform. The project uses deterministic
 Query IR, semantic governance, policy-aware SQL AST validation, and a controlled Query Proxy.
 
-HDB-001 through HDB-003 provide the engineering, configuration, and local infrastructure baseline.
+HDB-001 through HDB-004 provide the engineering, configuration, local infrastructure, and shared
+contract/request-correlation baseline.
 Identity, organization policy, model calls, Query IR, SQL compilation, and query execution remain
 disabled until their backlog tasks are complete.
 
@@ -91,8 +92,13 @@ The generated model URL/key are nonfunctional local placeholders. Replace them o
 ```
 
 `verify.ps1` runs the local secret scan, Maven tests/static analysis/module-boundary checks, Web
-format/lint/type checks, and the production Web build. Dependency auditing is separate because it
-requires current external vulnerability data.
+format/lint/type checks, generated-contract drift and TypeScript checks, and the production Web build.
+Dependency auditing is separate because it requires current external vulnerability data.
+
+The API returns validated `X-Request-ID` and `X-Trace-ID` headers on every request. Versioned status
+responses include the same request ID. API failures use `application/problem+json` with stable error
+codes and sanitized details. See `docs/shared-contracts-and-request-context.md` for generation,
+compatibility, propagation, and error-handling rules.
 
 MySQL read-only enforcement can be replayed independently:
 

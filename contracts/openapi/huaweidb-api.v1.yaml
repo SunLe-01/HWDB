@@ -1,0 +1,85 @@
+openapi: 3.1.0
+info:
+  title: HuaweiDB API
+  version: 1.0.0
+  description: Versioned HTTP boundary for the HuaweiDB internal data-query platform.
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /api/v1/status:
+    get:
+      operationId: getStatus
+      summary: Return the server contract and runtime version.
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+        - $ref: "#/components/parameters/TraceParent"
+      responses:
+        "200":
+          description: Server is available.
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/RequestId"
+            X-Trace-ID:
+              $ref: "#/components/headers/TraceId"
+          content:
+            application/json:
+              schema:
+                $ref: "../jsonschema/status-response.v1.schema.json"
+        "500":
+          $ref: "#/components/responses/InternalError"
+components:
+  parameters:
+    RequestId:
+      name: X-Request-ID
+      in: header
+      required: false
+      description: Optional caller-provided correlation identifier; invalid values are replaced.
+      schema:
+        type: string
+        pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    TraceParent:
+      name: traceparent
+      in: header
+      required: false
+      description: Optional W3C trace context used to continue a valid trace identifier.
+      schema:
+        type: string
+        pattern: "^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$"
+  headers:
+    RequestId:
+      description: Validated request correlation identifier.
+      schema:
+        type: string
+        pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    TraceId:
+      description: W3C-compatible lower-case trace identifier.
+      schema:
+        type: string
+        pattern: "^[0-9a-f]{32}$"
+  responses:
+    InternalError:
+      description: A sanitized machine-readable failure.
+      headers:
+        X-Request-ID:
+          $ref: "#/components/headers/RequestId"
+        X-Trace-ID:
+          $ref: "#/components/headers/TraceId"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "../jsonschema/problem-detail.v1.schema.json"
+  schemas:
+    RequestContext:
+      $ref: "../jsonschema/request-context.v1.schema.json"
+    SubjectContext:
+      $ref: "../jsonschema/subject-context.v1.schema.json"
+    PolicyDecision:
+      $ref: "../jsonschema/policy-decision.v1.schema.json"
+    QueryIR:
+      $ref: "../jsonschema/query-ir.v1.schema.json"
+    QueryResult:
+      $ref: "../jsonschema/query-result.v1.schema.json"
+    AuditEvent:
+      $ref: "../jsonschema/audit-event.v1.schema.json"
+    ApiProblemDetail:
+      $ref: "../jsonschema/problem-detail.v1.schema.json"

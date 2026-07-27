@@ -31,6 +31,8 @@ jobs:
           node-version: "24"
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
+      - run: pnpm contracts:check
+      - run: pnpm typecheck:contracts
       - run: pnpm format:check
       - run: pnpm lint:web
       - run: pnpm typecheck:web

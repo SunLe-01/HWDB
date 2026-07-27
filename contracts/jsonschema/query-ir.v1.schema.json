@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/query-ir.schema.json",
+  "title": "QueryIR",
+  "type": "object",
+  "$defs": {
+    "QueryFilter": {
+      "type": "object",
+      "properties": {
+        "field_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "operator": {
+          "type": "string",
+          "enum": ["EQ", "NE", "GT", "GTE", "LT", "LTE", "IN", "BETWEEN"]
+        },
+        "values": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 512 },
+          "minItems": 1,
+          "maxItems": 100
+        }
+      },
+      "required": ["field_id", "operator", "values"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "ir_version": { "const": "1.0" },
+    "query_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "semantic_model_version": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "metric_ids": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+      "minItems": 1,
+      "maxItems": 32,
+      "uniqueItems": true
+    },
+    "dimension_ids": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+      "maxItems": 32,
+      "uniqueItems": true
+    },
+    "filters": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/QueryFilter" },
+      "maxItems": 100
+    },
+    "limit": { "type": "integer", "minimum": 1, "maximum": 10000 }
+  },
+  "required": [
+    "contract_version",
+    "ir_version",
+    "query_id",
+    "semantic_model_version",
+    "metric_ids",
+    "dimension_ids",
+    "filters",
+    "limit"
+  ],
+  "additionalProperties": false
+}

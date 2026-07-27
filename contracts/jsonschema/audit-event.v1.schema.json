@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/audit-event.schema.json",
+  "title": "AuditEvent",
+  "type": "object",
+  "$defs": {
+    "AuditAttribute": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "value": { "type": "string", "maxLength": 512 }
+      },
+      "required": ["name", "value"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "event_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "request_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "trace_id": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "event_type": {
+      "type": "string",
+      "enum": ["AUTHENTICATION", "AUTHORIZATION", "QUERY_PLANNING", "QUERY_EXECUTION", "EXPORT"]
+    },
+    "actor_id": { "type": ["string", "null"], "maxLength": 128 },
+    "outcome": { "type": "string", "enum": ["SUCCESS", "DENIED", "FAILED"] },
+    "resource_type": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "resource_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "attributes": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/AuditAttribute" },
+      "maxItems": 128
+    }
+  },
+  "required": [
+    "contract_version",
+    "event_id",
+    "request_id",
+    "trace_id",
+    "occurred_at",
+    "event_type",
+    "actor_id",
+    "outcome",
+    "resource_type",
+    "resource_id",
+    "attributes"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,193 @@
+{
+  "contract_version": "1.0",
+  "contracts": {
+    "audit-event.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "event_id",
+        "request_id",
+        "trace_id",
+        "occurred_at",
+        "event_type",
+        "actor_id",
+        "outcome",
+        "resource_type",
+        "resource_id",
+        "attributes"
+      ],
+      "required": [
+        "contract_version",
+        "event_id",
+        "request_id",
+        "trace_id",
+        "occurred_at",
+        "event_type",
+        "actor_id",
+        "outcome",
+        "resource_type",
+        "resource_id",
+        "attributes"
+      ]
+    },
+    "policy-decision.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "decision_id",
+        "effect",
+        "subject_id",
+        "policy_version",
+        "reason_codes",
+        "obligations"
+      ],
+      "required": [
+        "contract_version",
+        "decision_id",
+        "effect",
+        "subject_id",
+        "policy_version",
+        "reason_codes",
+        "obligations"
+      ]
+    },
+    "problem-detail.v1.schema.json": {
+      "properties": [
+        "type",
+        "title",
+        "status",
+        "detail",
+        "instance",
+        "contract_version",
+        "error_code",
+        "request_id",
+        "trace_id",
+        "timestamp"
+      ],
+      "required": [
+        "type",
+        "title",
+        "status",
+        "detail",
+        "instance",
+        "contract_version",
+        "error_code",
+        "request_id",
+        "trace_id",
+        "timestamp"
+      ],
+      "enums": {
+        "error_code": [
+          "AUTHENTICATION_FAILED",
+          "AUTHORIZATION_DENIED",
+          "SEMANTIC_AMBIGUITY",
+          "QUERY_IR_INVALID",
+          "SQL_POLICY_REJECTED",
+          "QUERY_TIMEOUT",
+          "DATASOURCE_ERROR",
+          "MODEL_ERROR",
+          "REQUEST_VALIDATION_FAILED",
+          "RESOURCE_NOT_FOUND",
+          "INTERNAL_ERROR"
+        ]
+      }
+    },
+    "query-ir.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "ir_version",
+        "query_id",
+        "semantic_model_version",
+        "metric_ids",
+        "dimension_ids",
+        "filters",
+        "limit"
+      ],
+      "required": [
+        "contract_version",
+        "ir_version",
+        "query_id",
+        "semantic_model_version",
+        "metric_ids",
+        "dimension_ids",
+        "filters",
+        "limit"
+      ]
+    },
+    "query-result.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "query_id",
+        "generated_at",
+        "presentation",
+        "summary",
+        "columns",
+        "rows"
+      ],
+      "required": [
+        "contract_version",
+        "query_id",
+        "generated_at",
+        "presentation",
+        "summary",
+        "columns",
+        "rows"
+      ],
+      "enums": {
+        "presentation": ["TABLE", "TEXT", "BAR", "LINE", "PIE", "KPI"]
+      }
+    },
+    "request-context.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "request_id",
+        "trace_id",
+        "caller",
+        "locale",
+        "requested_at",
+        "session_id"
+      ],
+      "required": [
+        "contract_version",
+        "request_id",
+        "trace_id",
+        "caller",
+        "locale",
+        "requested_at",
+        "session_id"
+      ],
+      "enums": {
+        "caller": [
+          "ANONYMOUS_HTTP",
+          "AUTHENTICATED_USER",
+          "INTERNAL_SERVICE",
+          "SCHEDULED_JOB",
+          "TEST"
+        ]
+      }
+    },
+    "status-response.v1.schema.json": {
+      "properties": ["contract_version", "service", "status", "version", "request_id"],
+      "required": ["contract_version", "service", "status", "version", "request_id"]
+    },
+    "subject-context.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "subject_id",
+        "subject_type",
+        "organization_id",
+        "roles",
+        "attributes"
+      ],
+      "required": [
+        "contract_version",
+        "subject_id",
+        "subject_type",
+        "organization_id",
+        "roles",
+        "attributes"
+      ],
+      "enums": {
+        "subject_type": ["USER", "SERVICE", "SYSTEM"]
+      }
+    }
+  }
+}

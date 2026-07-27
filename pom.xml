@@ -20,6 +20,7 @@
 
     <modules>
         <module>libs/config-security</module>
+        <module>contracts/java</module>
         <module>apps/server</module>
         <module>apps/query-proxy</module>
     </modules>

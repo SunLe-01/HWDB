@@ -24,6 +24,6 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "typescript": "^5",
-    "vitest": "4.1.0"
+    "vitest": "4.1.10"
   }
 }

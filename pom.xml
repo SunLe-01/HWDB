@@ -37,7 +37,7 @@
         <spotbugs-maven-plugin.version>4.10.3.0</spotbugs-maven-plugin.version>
         <spotbugs-annotations.version>4.10.3</spotbugs-annotations.version>
         <maven-enforcer-plugin.version>3.6.3</maven-enforcer-plugin.version>
-        <jacoco-maven-plugin.version>0.8.14</jacoco-maven-plugin.version>
+        <jacoco-maven-plugin.version>0.8.15</jacoco-maven-plugin.version>
         <ossindex-maven-plugin.version>3.2.0</ossindex-maven-plugin.version>
         <flyway-maven-plugin.version>11.14.1</flyway-maven-plugin.version>
         <calcite.version>1.40.0</calcite.version>

@@ -39,7 +39,7 @@
         <maven-enforcer-plugin.version>3.6.3</maven-enforcer-plugin.version>
         <jacoco-maven-plugin.version>0.8.14</jacoco-maven-plugin.version>
         <ossindex-maven-plugin.version>3.2.0</ossindex-maven-plugin.version>
-        <flyway-maven-plugin.version>11.14.1</flyway-maven-plugin.version>
+        <flyway-maven-plugin.version>13.0.0</flyway-maven-plugin.version>
         <calcite.version>1.40.0</calcite.version>
         <trino-jdbc.version>483</trino-jdbc.version>
         <clickhouse-jdbc.version>0.9.8</clickhouse-jdbc.version>

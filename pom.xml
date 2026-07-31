@@ -30,7 +30,7 @@
         <maven.compiler.release>21</maven.compiler.release>
         <spring-modulith.version>2.0.7</spring-modulith.version>
         <spring-ai.version>2.0.0</spring-ai.version>
-        <spotless-maven-plugin.version>3.8.0</spotless-maven-plugin.version>
+        <spotless-maven-plugin.version>3.9.0</spotless-maven-plugin.version>
         <google-java-format.version>1.35.0</google-java-format.version>
         <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
         <checkstyle.version>13.9.0</checkstyle.version>

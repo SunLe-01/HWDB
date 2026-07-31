@@ -31,6 +31,12 @@ public final class ApiException extends RuntimeException {
         statuses.put(ErrorCode.SEMANTIC_AMBIGUITY, HttpStatus.UNPROCESSABLE_CONTENT);
         statuses.put(ErrorCode.QUERY_IR_INVALID, HttpStatus.UNPROCESSABLE_CONTENT);
         statuses.put(ErrorCode.SQL_POLICY_REJECTED, HttpStatus.FORBIDDEN);
+        statuses.put(ErrorCode.SERVICE_AUTHENTICATION_FAILED, HttpStatus.UNAUTHORIZED);
+        statuses.put(ErrorCode.QUERY_RATE_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
+        statuses.put(ErrorCode.QUERY_RESULT_LIMIT_EXCEEDED, HttpStatus.UNPROCESSABLE_CONTENT);
+        statuses.put(ErrorCode.QUERY_CANCELLED, HttpStatus.CONFLICT);
+        statuses.put(ErrorCode.QUERY_STATE_CONFLICT, HttpStatus.CONFLICT);
+        statuses.put(ErrorCode.IDEMPOTENCY_CONFLICT, HttpStatus.CONFLICT);
         statuses.put(ErrorCode.QUERY_TIMEOUT, HttpStatus.GATEWAY_TIMEOUT);
         statuses.put(ErrorCode.DATASOURCE_ERROR, HttpStatus.BAD_GATEWAY);
         statuses.put(ErrorCode.MODEL_ERROR, HttpStatus.BAD_GATEWAY);

@@ -16,6 +16,72 @@
       },
       "required": ["type", "resource_id", "value"],
       "additionalProperties": false
+    },
+    "RowFilter": {
+      "type": "object",
+      "properties": {
+        "field_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "operator": { "type": "string", "enum": ["EQ", "IN"] },
+        "values": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 256 },
+          "minItems": 1,
+          "maxItems": 100
+        }
+      },
+      "required": ["field_id", "operator", "values"],
+      "additionalProperties": false
+    },
+    "ColumnMask": {
+      "type": "object",
+      "properties": {
+        "field_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "mask_type": { "type": "string", "enum": ["LAST4", "HASH", "REDACT"] }
+      },
+      "required": ["field_id", "mask_type"],
+      "additionalProperties": false
+    },
+    "DataConstraints": {
+      "type": "object",
+      "properties": {
+        "allowed_domains": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "uniqueItems": true,
+          "maxItems": 128
+        },
+        "visible_assets": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "uniqueItems": true,
+          "maxItems": 512
+        },
+        "row_filters": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/RowFilter" },
+          "maxItems": 128
+        },
+        "column_masks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ColumnMask" },
+          "maxItems": 128
+        },
+        "max_rows": { "type": "integer", "minimum": 1 },
+        "max_cost": { "type": "integer", "minimum": 1 },
+        "export_allowed": { "type": "boolean" },
+        "share_allowed": { "type": "boolean" }
+      },
+      "required": [
+        "allowed_domains",
+        "visible_assets",
+        "row_filters",
+        "column_masks",
+        "max_rows",
+        "max_cost",
+        "export_allowed",
+        "share_allowed"
+      ],
+      "additionalProperties": false
     }
   },
   "properties": {
@@ -34,6 +100,9 @@
       "type": "array",
       "items": { "$ref": "#/$defs/PolicyObligation" },
       "maxItems": 128
+    },
+    "data_constraints": {
+      "oneOf": [{ "$ref": "#/$defs/DataConstraints" }, { "type": "null" }]
     }
   },
   "required": [

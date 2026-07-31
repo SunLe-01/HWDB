@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/policy-evaluation-request.schema.json",
+  "title": "PolicyEvaluationRequest",
+  "type": "object",
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "action": { "type": "string", "enum": ["QUERY", "EXPORT", "SHARE", "AUDIT"] },
+    "resource": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(domain|metric|dimension|table|column):[a-z][a-z0-9_.-]{0,126}$"
+    }
+  },
+  "required": ["contract_version", "action", "resource"],
+  "additionalProperties": false
+}

@@ -25,7 +25,19 @@
     "occurred_at": { "type": "string", "format": "date-time" },
     "event_type": {
       "type": "string",
-      "enum": ["AUTHENTICATION", "AUTHORIZATION", "QUERY_PLANNING", "QUERY_EXECUTION", "EXPORT"]
+      "enum": [
+        "AUTHENTICATION",
+        "AUTHORIZATION",
+        "SCHEMA_RETRIEVAL",
+        "MODEL_INVOCATION",
+        "QUERY_IR_VALIDATION",
+        "QUERY_PLANNING",
+        "SQL_POLICY",
+        "QUERY_EXECUTION",
+        "QUERY_ORCHESTRATION",
+        "RESULT_ACCESS",
+        "EXPORT"
+      ]
     },
     "actor_id": { "type": ["string", "null"], "maxLength": 128 },
     "outcome": { "type": "string", "enum": ["SUCCESS", "DENIED", "FAILED"] },

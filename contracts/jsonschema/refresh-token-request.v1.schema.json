@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/refresh-token-request.schema.json",
+  "title": "RefreshTokenRequest",
+  "type": "object",
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "refresh_token": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "writeOnly": true
+    }
+  },
+  "required": ["contract_version", "refresh_token"],
+  "additionalProperties": false
+}

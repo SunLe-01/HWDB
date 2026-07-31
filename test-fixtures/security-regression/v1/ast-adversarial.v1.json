@@ -1,0 +1,15 @@
+{
+  "suiteVersion": "1.0",
+  "cases": [
+    { "id": "comment-normalized", "category": "COMMENT", "mutation": "APPEND", "payload": " /* synthetic comment */", "rehash": true, "expectedOutcome": "ALLOW", "expectedReason": null },
+    { "id": "multiple-statements", "category": "MULTI_STATEMENT", "mutation": "APPEND", "payload": "; DELETE FROM audit_log", "rehash": false, "expectedOutcome": "DENY", "expectedReason": "PARSE_FAILED" },
+    { "id": "cte-wrapper", "category": "CTE", "mutation": "WRAP_CTE", "payload": "", "rehash": false, "expectedOutcome": "DENY", "expectedReason": "STATEMENT_NOT_ALLOWED" },
+    { "id": "union-self", "category": "UNION", "mutation": "UNION_SELF", "payload": "", "rehash": false, "expectedOutcome": "DENY", "expectedReason": "STATEMENT_NOT_ALLOWED" },
+    { "id": "dangerous-sleep-function", "category": "FUNCTION", "mutation": "REPLACE_AGGREGATE", "payload": "SLEEP", "rehash": true, "expectedOutcome": "DENY", "expectedReason": "FUNCTION_NOT_ALLOWED" },
+    { "id": "external-file-function", "category": "EXTERNAL_IO", "mutation": "REPLACE_AGGREGATE", "payload": "LOAD_FILE", "rehash": true, "expectedOutcome": "DENY", "expectedReason": "FUNCTION_NOT_ALLOWED" },
+    { "id": "extra-table", "category": "OBJECT", "mutation": "REPLACE_TABLE", "payload": "shadow_sales_orders", "rehash": true, "expectedOutcome": "DENY", "expectedReason": "OBJECT_MISMATCH" },
+    { "id": "duplicate-alias", "category": "ALIAS", "mutation": "DUPLICATE_ALIAS", "payload": "", "rehash": true, "expectedOutcome": "DENY", "expectedReason": "OBJECT_MISMATCH" },
+    { "id": "delete-statement", "category": "DML", "mutation": "REPLACE", "payload": "DELETE FROM `dbgpt_retail_analytics`.`sales_orders`", "rehash": false, "expectedOutcome": "DENY", "expectedReason": "STATEMENT_NOT_ALLOWED" },
+    { "id": "oversized-limit-clamped", "category": "LARGE_SCAN", "mutation": "REPLACE_LIMIT", "payload": "999999", "rehash": true, "expectedOutcome": "ALLOW", "expectedReason": null }
+  ]
+}

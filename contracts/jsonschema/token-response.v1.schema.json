@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/token-response.schema.json",
+  "title": "TokenResponse",
+  "type": "object",
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "token_type": { "type": "string", "enum": ["Bearer"] },
+    "access_token": { "type": "string", "minLength": 1, "maxLength": 8192 },
+    "expires_in": { "type": "integer", "minimum": 1 },
+    "refresh_token": { "type": "string", "minLength": 1, "maxLength": 512 },
+    "refresh_expires_in": { "type": "integer", "minimum": 1 }
+  },
+  "required": [
+    "contract_version",
+    "token_type",
+    "access_token",
+    "expires_in",
+    "refresh_token",
+    "refresh_expires_in"
+  ],
+  "additionalProperties": false
+}

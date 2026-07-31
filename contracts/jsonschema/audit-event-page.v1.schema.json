@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/audit-event-page.schema.json",
+  "title": "AuditEventPage",
+  "type": "object",
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "events": {
+      "type": "array",
+      "items": { "$ref": "audit-event.v1.schema.json" },
+      "maxItems": 100
+    },
+    "next_cursor": { "type": ["string", "null"], "maxLength": 512 }
+  },
+  "required": ["contract_version", "events", "next_cursor"],
+  "additionalProperties": false
+}

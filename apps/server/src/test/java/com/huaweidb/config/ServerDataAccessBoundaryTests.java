@@ -8,6 +8,8 @@ import org.springframework.util.ClassUtils;
 
 class ServerDataAccessBoundaryTests {
 
+    private static final String AUDIT_ADAPTER_PACKAGE = "com.huaweidb.audit.internal";
+
     @Test
     void doesNotContainMysqlDriver() {
         assertThat(ClassUtils.isPresent("com.mysql.cj.jdbc.Driver", getClass().getClassLoader()))
@@ -25,14 +27,17 @@ class ServerDataAccessBoundaryTests {
                                                 javaClass.getDirectDependenciesFromSelf().stream())
                                 .noneMatch(
                                         dependency ->
-                                                dependency
-                                                                .getTargetClass()
+                                                isJdbcDependency(dependency)
+                                                        && !dependency
+                                                                .getOriginClass()
                                                                 .getPackageName()
-                                                                .startsWith("java.sql")
-                                                        || dependency
-                                                                .getTargetClass()
-                                                                .getPackageName()
-                                                                .startsWith("javax.sql")))
+                                                                .startsWith(AUDIT_ADAPTER_PACKAGE)))
                 .isTrue();
+    }
+
+    private static boolean isJdbcDependency(
+            com.tngtech.archunit.core.domain.Dependency dependency) {
+        String packageName = dependency.getTargetClass().getPackageName();
+        return packageName.startsWith("java.sql") || packageName.startsWith("javax.sql");
     }
 }

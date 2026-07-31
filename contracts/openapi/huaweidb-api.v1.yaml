@@ -5,9 +5,12 @@ info:
   description: Versioned HTTP boundary for the HuaweiDB internal data-query platform.
 servers:
   - url: http://127.0.0.1:8080
+security:
+  - bearerAuth: []
 paths:
   /api/v1/status:
     get:
+      security: []
       operationId: getStatus
       summary: Return the server contract and runtime version.
       parameters:
@@ -27,8 +30,444 @@ paths:
                 $ref: "../jsonschema/status-response.v1.schema.json"
         "500":
           $ref: "#/components/responses/InternalError"
+  /auth/dev/login:
+    post:
+      security: []
+      operationId: loginWithLocalIdentity
+      summary: Authenticate a synthetic development identity.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../jsonschema/login-request.v1.schema.json"
+      responses:
+        "200":
+          description: Short-lived access token and rotating refresh token.
+          content:
+            application/json:
+              schema:
+                $ref: "../jsonschema/token-response.v1.schema.json"
+        "401":
+          $ref: "#/components/responses/AuthenticationError"
+  /api/v1/auth/refresh:
+    post:
+      security: []
+      operationId: refreshAccessToken
+      summary: Rotate a valid refresh token and issue a new token pair.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../jsonschema/refresh-token-request.v1.schema.json"
+      responses:
+        "200":
+          description: Rotated token pair.
+          content:
+            application/json:
+              schema:
+                $ref: "../jsonschema/token-response.v1.schema.json"
+        "401":
+          $ref: "#/components/responses/AuthenticationError"
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      summary: Revoke a refresh token and invalidate issued access tokens.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../jsonschema/logout-request.v1.schema.json"
+      responses:
+        "204":
+          description: Token family was revoked.
+        "401":
+          $ref: "#/components/responses/AuthenticationError"
+  /api/v1/identity/me:
+    get:
+      operationId: getCurrentIdentity
+      summary: Return server-resolved organization, roles, and attributes.
+      responses:
+        "200":
+          description: Trusted current subject context.
+          content:
+            application/json:
+              schema:
+                $ref: "../jsonschema/subject-context.v1.schema.json"
+        "401":
+          $ref: "#/components/responses/AuthenticationError"
+  /api/v1/identity/revocations:
+    post:
+      operationId: revokeEnterpriseIdentityToken
+      summary: Revoke an enterprise token ID or advance a subject token-version floor.
+      description: Requires DATA_ADMIN. Token IDs are hashed before shared Redis storage and are not written to audit events.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../jsonschema/enterprise-identity-revocation-request.v1.schema.json"
+      responses:
+        "204":
+          description: Revocation state was applied.
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/AuthenticationError"
+        "403":
+          $ref: "#/components/responses/AuthorizationError"
+  /api/v1/audit/events:
+    get:
+      operationId: searchAuditEvents
+      summary: Search authorized audit evidence using bounded keyset pagination.
+      parameters:
+        - name: request_id
+          in: query
+          schema:
+            type: string
+            pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+        - name: actor_id
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: event_type
+          in: query
+          schema:
+            type: string
+            enum:
+              - AUTHENTICATION
+              - AUTHORIZATION
+              - SCHEMA_RETRIEVAL
+              - MODEL_INVOCATION
+              - QUERY_IR_VALIDATION
+              - QUERY_PLANNING
+              - SQL_POLICY
+              - QUERY_EXECUTION
+              - QUERY_ORCHESTRATION
+              - RESULT_ACCESS
+              - EXPORT
+        - name: outcome
+          in: query
+          schema:
+            type: string
+            enum: [SUCCESS, DENIED, FAILED]
+        - name: occurred_after
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: occurred_before
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: cursor
+          in: query
+          schema:
+            type: string
+            maxLength: 512
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        "200":
+          description: Authorized append-only audit event page.
+          content:
+            application/json:
+              schema:
+                $ref: "../jsonschema/audit-event-page.v1.schema.json"
+        "401":
+          $ref: "#/components/responses/AuthenticationError"
+        "403":
+          $ref: "#/components/responses/AuthorizationError"
+  /api/v1/policies/evaluate:
+    post:
+      operationId: evaluateCurrentSubjectPolicy
+      summary: Evaluate a resource for the authenticated subject.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../jsonschema/policy-evaluation-request.v1.schema.json"
+      responses:
+        "200":
+          description: Deterministic policy decision and data constraints.
+          content:
+            application/json:
+              schema:
+                $ref: "../jsonschema/policy-decision.v1.schema.json"
+        "401":
+          $ref: "#/components/responses/AuthenticationError"
+  /api/v1/semantic/catalog:
+    get:
+      operationId: getAuthorizedSemanticCatalog
+      summary: Return a published semantic catalog filtered by current-subject policy.
+      parameters:
+        - name: version
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      responses:
+        "200":
+          description: Authorized immutable semantic catalog snapshot.
+          content:
+            application/json:
+              schema:
+                $ref: "../jsonschema/semantic-catalog.v1.schema.json"
+        "401":
+          $ref: "#/components/responses/AuthenticationError"
+        "403":
+          $ref: "#/components/responses/AuthorizationError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  /api/v1/query-ir/validate:
+    post:
+      operationId: validateQueryIr
+      summary: Deterministically validate and normalize Query IR without generating SQL.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../jsonschema/query-ir.v1.schema.json"
+      responses:
+        "200":
+          description: Validation, clarification, or rejection outcome.
+          content:
+            application/json:
+              schema:
+                $ref: "../jsonschema/query-validation-result.v1.schema.json"
+        "401":
+          $ref: "#/components/responses/AuthenticationError"
+  /api/v1/query-ir/generate:
+    post:
+      operationId: generateStructuredQueryIr
+      summary: Generate and deterministically validate Query IR from a natural-language question.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../jsonschema/natural-language-query-request.v1.schema.json"
+      responses:
+        "200":
+          description: Validated, clarified, or rejected structured generation result.
+          content:
+            application/json:
+              schema:
+                $ref: "../jsonschema/query-ir-generation-result.v1.schema.json"
+        "401":
+          $ref: "#/components/responses/AuthenticationError"
+        "502":
+          $ref: "#/components/responses/InternalError"
+  /api/v1/queries:
+    post:
+      operationId: submitNaturalLanguageQuery
+      summary: Submit one idempotent natural-language query to the controlled state machine.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../jsonschema/query-submission-request.v1.schema.json"
+      responses:
+        "202":
+          description: Query session accepted for controlled orchestration.
+          content:
+            application/json:
+              schema:
+                $ref: "../jsonschema/query-session.v1.schema.json"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/AuthenticationError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+        "429":
+          $ref: "#/components/responses/RateLimitError"
+    get:
+      operationId: listCurrentSubjectQueries
+      summary: List the current subject's recent controlled query sessions.
+      responses:
+        "200":
+          description: Subject-isolated query history ordered by most recent update.
+          content:
+            application/json:
+              schema:
+                $ref: "../jsonschema/query-session-list.v1.schema.json"
+        "401":
+          $ref: "#/components/responses/AuthenticationError"
+  /api/v1/queries/{queryId}:
+    get:
+      operationId: getCurrentSubjectQuery
+      summary: Return one subject-owned controlled query session.
+      parameters:
+        - $ref: "#/components/parameters/QueryId"
+      responses:
+        "200":
+          description: Current immutable snapshot of the query session.
+          content:
+            application/json:
+              schema:
+                $ref: "../jsonschema/query-session.v1.schema.json"
+        "401":
+          $ref: "#/components/responses/AuthenticationError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  /api/v1/queries/{queryId}/clarifications:
+    post:
+      operationId: answerQueryClarification
+      summary: Answer every server-issued clarification and resume controlled orchestration.
+      parameters:
+        - $ref: "#/components/parameters/QueryId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../jsonschema/query-clarification-answer.v1.schema.json"
+      responses:
+        "202":
+          description: Clarification accepted and the session returned to the submitted state.
+          content:
+            application/json:
+              schema:
+                $ref: "../jsonschema/query-session.v1.schema.json"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/AuthenticationError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+  /api/v1/queries/{queryId}/cancel:
+    post:
+      operationId: cancelControlledQuery
+      summary: Cancel orchestration and propagate cancellation to Query Proxy when executing.
+      parameters:
+        - $ref: "#/components/parameters/QueryId"
+      responses:
+        "200":
+          description: Current cancelled or already-terminal session snapshot.
+          content:
+            application/json:
+              schema:
+                $ref: "../jsonschema/query-session.v1.schema.json"
+        "401":
+          $ref: "#/components/responses/AuthenticationError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  /api/v1/queries/{queryId}/events:
+    get:
+      operationId: streamControlledQueryEvents
+      summary: Stream ordered query snapshots with replay from the last observed sequence.
+      parameters:
+        - $ref: "#/components/parameters/QueryId"
+        - name: Last-Event-ID
+          in: header
+          required: false
+          description: Last processed non-negative event sequence for replay without resubmission.
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        "200":
+          description: SSE frames named query; each data field is a QueryStreamEvent JSON object.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              x-event-schema:
+                $ref: "../jsonschema/query-stream-event.v1.schema.json"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/AuthenticationError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  /api/v1/queries/{queryId}/export:
+    get:
+      operationId: exportControlledQueryResult
+      summary: Reauthorize and export one completed query result as injection-safe CSV.
+      parameters:
+        - $ref: "#/components/parameters/QueryId"
+      responses:
+        "200":
+          description: CSV artifact authorized at download time.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            text/csv:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/AuthenticationError"
+        "403":
+          $ref: "#/components/responses/AuthorizationError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+  /api/v1/schema/synchronize:
+    post:
+      operationId: synchronizePhysicalSchema
+      summary: Synchronize an allowlisted physical schema for an authorized data administrator.
+      parameters:
+        - name: version
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      responses:
+        "200":
+          description: Incremental schema synchronization result.
+          content:
+            application/json:
+              schema:
+                $ref: "../jsonschema/schema-synchronization-response.v1.schema.json"
+        "401":
+          $ref: "#/components/responses/AuthenticationError"
+        "403":
+          $ref: "#/components/responses/AuthorizationError"
+        "502":
+          $ref: "#/components/responses/InternalError"
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   parameters:
+    QueryId:
+      name: queryId
+      in: path
+      required: true
+      description: Opaque controlled query session identifier.
+      schema:
+        type: string
+        pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
     RequestId:
       name: X-Request-ID
       in: header
@@ -57,6 +496,42 @@ components:
         type: string
         pattern: "^[0-9a-f]{32}$"
   responses:
+    AuthenticationError:
+      description: Authentication is missing, invalid, expired, or revoked.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "../jsonschema/problem-detail.v1.schema.json"
+    AuthorizationError:
+      description: The current subject cannot access the requested resource.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "../jsonschema/problem-detail.v1.schema.json"
+    NotFoundError:
+      description: The requested published resource is unavailable.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "../jsonschema/problem-detail.v1.schema.json"
+    ValidationError:
+      description: Request shape, identifier, or replay sequence is invalid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "../jsonschema/problem-detail.v1.schema.json"
+    ConflictError:
+      description: Idempotency binding or query state conflicts with the requested operation.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "../jsonschema/problem-detail.v1.schema.json"
+    RateLimitError:
+      description: The bounded orchestration admission or session limit was reached.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "../jsonschema/problem-detail.v1.schema.json"
     InternalError:
       description: A sanitized machine-readable failure.
       headers:
@@ -69,6 +544,16 @@ components:
           schema:
             $ref: "../jsonschema/problem-detail.v1.schema.json"
   schemas:
+    LoginRequest:
+      $ref: "../jsonschema/login-request.v1.schema.json"
+    RefreshTokenRequest:
+      $ref: "../jsonschema/refresh-token-request.v1.schema.json"
+    LogoutRequest:
+      $ref: "../jsonschema/logout-request.v1.schema.json"
+    TokenResponse:
+      $ref: "../jsonschema/token-response.v1.schema.json"
+    PolicyEvaluationRequest:
+      $ref: "../jsonschema/policy-evaluation-request.v1.schema.json"
     RequestContext:
       $ref: "../jsonschema/request-context.v1.schema.json"
     SubjectContext:
@@ -77,9 +562,33 @@ components:
       $ref: "../jsonschema/policy-decision.v1.schema.json"
     QueryIR:
       $ref: "../jsonschema/query-ir.v1.schema.json"
+    QueryValidationResult:
+      $ref: "../jsonschema/query-validation-result.v1.schema.json"
+    NaturalLanguageQueryRequest:
+      $ref: "../jsonschema/natural-language-query-request.v1.schema.json"
+    QueryIrGenerationResult:
+      $ref: "../jsonschema/query-ir-generation-result.v1.schema.json"
+    QuerySubmissionRequest:
+      $ref: "../jsonschema/query-submission-request.v1.schema.json"
+    QueryClarificationAnswer:
+      $ref: "../jsonschema/query-clarification-answer.v1.schema.json"
+    QuerySession:
+      $ref: "../jsonschema/query-session.v1.schema.json"
+    QuerySessionList:
+      $ref: "../jsonschema/query-session-list.v1.schema.json"
+    QueryStreamEvent:
+      $ref: "../jsonschema/query-stream-event.v1.schema.json"
+    SchemaSynchronizationResponse:
+      $ref: "../jsonschema/schema-synchronization-response.v1.schema.json"
+    ClarificationRequest:
+      $ref: "../jsonschema/clarification-request.v1.schema.json"
+    SemanticCatalog:
+      $ref: "../jsonschema/semantic-catalog.v1.schema.json"
     QueryResult:
       $ref: "../jsonschema/query-result.v1.schema.json"
     AuditEvent:
       $ref: "../jsonschema/audit-event.v1.schema.json"
+    AuditEventPage:
+      $ref: "../jsonschema/audit-event-page.v1.schema.json"
     ApiProblemDetail:
       $ref: "../jsonschema/problem-detail.v1.schema.json"

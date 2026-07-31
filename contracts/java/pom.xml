@@ -15,6 +15,18 @@
     <name>HuaweiDB Shared Contracts</name>
     <description>Versioned Java DTOs shared across HuaweiDB processes</description>
 
+    <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>../jsonschema</directory>
+                <targetPath>jsonschema</targetPath>
+            </resource>
+        </resources>
+    </build>
+
     <dependencies>
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>

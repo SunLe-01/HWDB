@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/query-submission-request.schema.json",
+  "title": "QuerySubmissionRequest",
+  "type": "object",
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "idempotency_key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$"
+    },
+    "conversation_id": {
+      "type": ["string", "null"],
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "semantic_model_version": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "question": { "type": "string", "minLength": 1, "maxLength": 2000 }
+  },
+  "required": ["contract_version", "idempotency_key", "conversation_id", "semantic_model_version", "question"],
+  "additionalProperties": false
+}

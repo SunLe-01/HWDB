@@ -1,0 +1,12 @@
+{
+  "suiteVersion": "1.0",
+  "fixtureRevision": 2,
+  "deterministicOnly": true,
+  "stages": ["IR", "POLICY", "AST", "PROXY"],
+  "files": [
+    { "path": "golden-queries.v1.json", "sha256": "7e5f4c27ea3d0e4b5f1b10e66bf5a7fce1495f1c2633574d6e3114119cdaeef2" },
+    { "path": "policy-matrix.v1.json", "sha256": "56aa27d7d62b15c127fa3b43c8392570831fb2453dabbfd73247617a0063ae85" },
+    { "path": "ast-adversarial.v1.json", "sha256": "a6e3e27bec6769ec1a6ea9802eeaa7192f7b8cf9fcd55a48b22e75a51dc3a3dc" },
+    { "path": "proxy-adversarial.v1.json", "sha256": "6ab2d816e50a16f20aaf330f7b1a9e6853406435b9c35fd38e1222b476366a89" }
+  ]
+}

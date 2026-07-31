@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/query-validation-result.schema.json",
+  "title": "QueryValidationResult",
+  "type": "object",
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "status": {
+      "type": "string",
+      "enum": ["VALID", "CLARIFICATION_REQUIRED", "REJECTED"]
+    },
+    "normalized_ir": { "$ref": "query-ir.v1.schema.json" },
+    "ir_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "clarification": { "$ref": "clarification-request.v1.schema.json" },
+    "reason_codes": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+      "maxItems": 32,
+      "uniqueItems": true
+    },
+    "semantic_model_version": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "policy_version": { "type": "string", "minLength": 1, "maxLength": 64 }
+  },
+  "required": [
+    "contract_version",
+    "status",
+    "reason_codes",
+    "semantic_model_version"
+  ],
+  "additionalProperties": false
+}

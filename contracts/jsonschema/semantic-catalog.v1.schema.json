@@ -1,0 +1,286 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/semantic-catalog.schema.json",
+  "title": "SemanticCatalog",
+  "type": "object",
+  "$defs": {
+    "Classification": {
+      "type": "string",
+      "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]
+    },
+    "DataType": {
+      "type": "string",
+      "enum": ["STRING", "INTEGER", "DECIMAL", "DATE", "TIMESTAMP", "BOOLEAN"]
+    },
+    "Domain": {
+      "type": "object",
+      "properties": {
+        "domain_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "display_name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "classification": { "$ref": "#/$defs/Classification" },
+        "owner_id": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["domain_id", "display_name", "classification", "owner_id"],
+      "additionalProperties": false
+    },
+    "Dataset": {
+      "type": "object",
+      "properties": {
+        "dataset_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "domain_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "type": { "type": "string", "enum": ["FACT", "DIMENSION", "BRIDGE"] },
+        "physical_object": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "quality": { "type": "string", "enum": ["VERIFIED", "WARNING", "FAILED"] },
+        "refresh_status": { "type": "string", "enum": ["CURRENT", "STALE", "FAILED"] },
+        "classification": { "$ref": "#/$defs/Classification" }
+      },
+      "required": [
+        "dataset_id",
+        "domain_id",
+        "type",
+        "physical_object",
+        "quality",
+        "refresh_status",
+        "classification"
+      ],
+      "additionalProperties": false
+    },
+    "Field": {
+      "type": "object",
+      "properties": {
+        "field_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "dataset_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "physical_column": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "data_type": { "$ref": "#/$defs/DataType" },
+        "nullable": { "type": "boolean" },
+        "classification": { "$ref": "#/$defs/Classification" }
+      },
+      "required": [
+        "field_id",
+        "dataset_id",
+        "physical_column",
+        "data_type",
+        "nullable",
+        "classification"
+      ],
+      "additionalProperties": false
+    },
+    "Metric": {
+      "type": "object",
+      "properties": {
+        "metric_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "domain_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "dataset_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "display_name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "data_type": { "$ref": "#/$defs/DataType" },
+        "aggregation": {
+          "type": "string",
+          "enum": ["SUM", "COUNT", "COUNT_DISTINCT", "AVERAGE", "DERIVED"]
+        },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "default_time_dimension_id": { "type": "string", "maxLength": 128 },
+        "available_dimension_ids": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "maxItems": 128,
+          "uniqueItems": true
+        },
+        "required_dataset_ids": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true
+        },
+        "root_formula_node_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "formula_nodes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/FormulaNode" },
+          "minItems": 1,
+          "maxItems": 128
+        },
+        "classification": { "$ref": "#/$defs/Classification" }
+      },
+      "required": [
+        "metric_id",
+        "domain_id",
+        "dataset_id",
+        "display_name",
+        "data_type",
+        "aggregation",
+        "unit",
+        "available_dimension_ids",
+        "required_dataset_ids",
+        "root_formula_node_id",
+        "formula_nodes",
+        "classification"
+      ],
+      "additionalProperties": false
+    },
+    "FormulaNode": {
+      "type": "object",
+      "properties": {
+        "node_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "type": {
+          "type": "string",
+          "enum": [
+            "FIELD",
+            "METRIC",
+            "CONSTANT",
+            "AGGREGATE",
+            "ADD",
+            "SUBTRACT",
+            "MULTIPLY",
+            "DIVIDE"
+          ]
+        },
+        "field_id": { "type": "string", "maxLength": 128 },
+        "referenced_metric_id": { "type": "string", "maxLength": 128 },
+        "constant_value": { "type": "number" },
+        "aggregate_function": {
+          "type": "string",
+          "enum": ["SUM", "COUNT", "COUNT_DISTINCT", "AVERAGE"]
+        },
+        "left_node_id": { "type": "string", "maxLength": 128 },
+        "right_node_id": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["node_id", "type"],
+      "additionalProperties": false
+    },
+    "Dimension": {
+      "type": "object",
+      "properties": {
+        "dimension_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "domain_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "dataset_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "field_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "display_name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "data_type": { "$ref": "#/$defs/DataType" },
+        "enum_set_id": { "type": "string", "maxLength": 128 },
+        "time_dimension": { "type": "boolean" },
+        "classification": { "$ref": "#/$defs/Classification" }
+      },
+      "required": [
+        "dimension_id",
+        "domain_id",
+        "dataset_id",
+        "field_id",
+        "display_name",
+        "data_type",
+        "time_dimension",
+        "classification"
+      ],
+      "additionalProperties": false
+    },
+    "EnumValue": {
+      "type": "object",
+      "properties": {
+        "value": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "display_name": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["value", "display_name"],
+      "additionalProperties": false
+    },
+    "EnumSetDefinition": {
+      "type": "object",
+      "properties": {
+        "enum_set_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "values": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/EnumValue" },
+          "minItems": 1,
+          "maxItems": 256
+        }
+      },
+      "required": ["enum_set_id", "values"],
+      "additionalProperties": false
+    },
+    "Term": {
+      "type": "object",
+      "properties": {
+        "term_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "term": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "asset_id": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["term_id", "term", "asset_id"],
+      "additionalProperties": false
+    },
+    "Join": {
+      "type": "object",
+      "properties": {
+        "join_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "left_dataset_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "left_field_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "right_dataset_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "right_field_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "cardinality": {
+          "type": "string",
+          "enum": [
+            "ONE_TO_ONE",
+            "ONE_TO_ZERO_OR_ONE",
+            "ONE_TO_MANY",
+            "MANY_TO_ONE",
+            "MANY_TO_MANY"
+          ]
+        }
+      },
+      "required": [
+        "join_id",
+        "left_dataset_id",
+        "left_field_id",
+        "right_dataset_id",
+        "right_field_id",
+        "cardinality"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "semantic_model_version": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "semantic_version": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "status": { "type": "string", "enum": ["DRAFT", "PUBLISHED", "RETIRED"] },
+    "domains": { "type": "array", "items": { "$ref": "#/$defs/Domain" }, "maxItems": 32 },
+    "datasets": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Dataset" },
+      "maxItems": 128
+    },
+    "fields": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Field" },
+      "maxItems": 2048
+    },
+    "metrics": { "type": "array", "items": { "$ref": "#/$defs/Metric" }, "maxItems": 512 },
+    "dimensions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Dimension" },
+      "maxItems": 512
+    },
+    "enum_sets": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/EnumSetDefinition" },
+      "maxItems": 128
+    },
+    "terms": { "type": "array", "items": { "$ref": "#/$defs/Term" }, "maxItems": 512 },
+    "joins": { "type": "array", "items": { "$ref": "#/$defs/Join" }, "maxItems": 512 }
+  },
+  "required": [
+    "contract_version",
+    "semantic_model_version",
+    "semantic_version",
+    "status",
+    "domains",
+    "datasets",
+    "metrics",
+    "dimensions",
+    "enum_sets",
+    "terms",
+    "joins"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/query-session.schema.json",
+  "title": "QuerySession",
+  "type": "object",
+  "$defs": {
+    "ResultMetadata": {
+      "type": "object",
+      "properties": {
+        "metric_ids": { "type": "array", "maxItems": 32, "items": { "type": "string", "maxLength": 128 } },
+        "dimension_ids": { "type": "array", "maxItems": 64, "items": { "type": "string", "maxLength": 128 } },
+        "time_range_start": { "type": ["string", "null"], "format": "date" },
+        "time_range_end": { "type": ["string", "null"], "format": "date" },
+        "policy_version": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "masked_output_ids": { "type": "array", "maxItems": 128, "items": { "type": "string", "maxLength": 128 } },
+        "export_allowed": { "type": "boolean" },
+        "refreshed_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["metric_ids", "dimension_ids", "time_range_start", "time_range_end", "policy_version", "masked_output_ids", "export_allowed", "refreshed_at"],
+      "additionalProperties": false
+    },
+    "Failure": {
+      "type": "object",
+      "properties": {
+        "error_code": { "$ref": "problem-detail.v1.schema.json#/properties/error_code" },
+        "reason_code": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "retryable": { "type": "boolean" }
+      },
+      "required": ["error_code", "reason_code", "retryable"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "query_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "conversation_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "semantic_model_version": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "question": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "state": { "enum": ["SUBMITTED", "GENERATING_IR", "CLARIFICATION_REQUIRED", "REJECTED", "COMPILING", "APPLYING_POLICY", "EXECUTING", "COMPLETED", "CANCELLED", "FAILED"] },
+    "sequence": { "type": "integer", "minimum": 1 },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "validation": { "oneOf": [{ "$ref": "query-validation-result.v1.schema.json" }, { "type": "null" }] },
+    "execution": { "oneOf": [{ "$ref": "approved-query-result.v1.schema.json" }, { "type": "null" }] },
+    "result_metadata": { "oneOf": [{ "$ref": "#/$defs/ResultMetadata" }, { "type": "null" }] },
+    "failure": { "oneOf": [{ "$ref": "#/$defs/Failure" }, { "type": "null" }] }
+  },
+  "required": ["contract_version", "query_id", "conversation_id", "semantic_model_version", "question", "state", "sequence", "created_at", "updated_at", "validation", "execution", "result_metadata", "failure"],
+  "additionalProperties": false
+}

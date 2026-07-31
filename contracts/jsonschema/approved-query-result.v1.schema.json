@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/approved-query-result.schema.json",
+  "title": "ApprovedQueryResult",
+  "type": "object",
+  "$defs": {
+    "ExecutionSummary": {
+      "type": "object",
+      "properties": {
+        "data_source_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "row_count": { "type": "integer", "minimum": 0 },
+        "duration_ms": { "type": "integer", "minimum": 0 },
+        "scanned_rows": { "type": ["integer", "null"], "minimum": 0 },
+        "truncated": { "type": "boolean" }
+      },
+      "required": ["data_source_id", "row_count", "duration_ms", "scanned_rows", "truncated"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "request_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "query_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "result": { "$ref": "query-result.v1.schema.json" },
+    "summary": { "$ref": "#/$defs/ExecutionSummary" },
+    "cache_hit": { "type": "boolean" }
+  },
+  "required": [
+    "contract_version",
+    "request_id",
+    "query_id",
+    "generated_at",
+    "result",
+    "summary",
+    "cache_hit"
+  ],
+  "additionalProperties": false
+}

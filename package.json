@@ -9,6 +9,7 @@
     "dev:web": "corepack pnpm --filter @huaweidb/web dev",
     "build:web": "corepack pnpm --filter @huaweidb/web build",
     "lint:web": "corepack pnpm --filter @huaweidb/web lint",
+    "test:web": "corepack pnpm --filter @huaweidb/web test",
     "typecheck:web": "corepack pnpm --filter @huaweidb/web typecheck",
     "format:web": "corepack pnpm --filter @huaweidb/web format",
     "format:check": "corepack pnpm --filter @huaweidb/web format:check"

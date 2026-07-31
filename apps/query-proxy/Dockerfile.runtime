@@ -1,0 +1,13 @@
+FROM eclipse-temurin:21-jre-noble
+
+RUN apt-get update \
+    && apt-get install --no-install-recommends --yes curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system --gid 10001 huaweidb \
+    && useradd --system --uid 10001 --gid huaweidb --home-dir /app huaweidb
+WORKDIR /app
+COPY --chown=huaweidb:huaweidb target/huaweidb-query-proxy-*.jar app.jar
+
+USER 10001:10001
+EXPOSE 8081
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]

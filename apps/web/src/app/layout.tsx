@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "HuaweiDB 智能问数",
+  title: "HuaweiDB 企业智能问数",
   description: "受控、可追溯的企业智能问数工作台",
 };
 

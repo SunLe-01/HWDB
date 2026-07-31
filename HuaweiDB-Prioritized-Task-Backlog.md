@@ -42,22 +42,22 @@
 | 2 | HDB-002 | P0 | 配置、Secret 与环境隔离 | HDB-001 | DONE |
 | 3 | HDB-003 | P0 | 本地基础设施与只读数据源 | HDB-001、HDB-002 | DONE |
 | 4 | HDB-004 | P0 | 共享契约、错误模型与请求上下文 | HDB-001 | DONE |
-| 5 | HDB-010 | P0 | 模拟身份与组织属性 | HDB-002、HDB-003、HDB-004 | TODO |
-| 6 | HDB-011 | P0 | RBAC/ABAC 策略决策与数据约束 | HDB-010 | TODO |
-| 7 | HDB-020 | P0 | 语义目录与 Join Graph | HDB-003、HDB-004 | TODO |
-| 8 | HDB-021 | P1 | Schema 导入与授权 RAG | HDB-011、HDB-020 | TODO |
-| 9 | HDB-030 | P0 | Query IR 契约与确定性校验器 | HDB-011、HDB-020 | TODO |
-| 10 | HDB-031 | P1 | 模型网关与结构化 IR 生成 | HDB-004、HDB-021、HDB-030 | TODO |
-| 11 | HDB-040 | P0 | Query IR 到 SQL 的白名单编译器 | HDB-020、HDB-030 | TODO |
-| 12 | HDB-041 | P0 | SQL AST Policy 与权限改写 | HDB-011、HDB-040 | TODO |
-| 13 | HDB-042 | P0 | 统一 Query Proxy | HDB-003、HDB-041 | TODO |
-| 14 | HDB-050 | P1 | 受控问数编排与 BFF/SSE | HDB-030、HDB-031、HDB-042 | TODO |
-| 15 | HDB-051 | P1 | Web 问数、澄清与结果展示 | HDB-004、HDB-050 | TODO |
-| 16 | HDB-060 | P1 | 审计、追踪与运营指标 | HDB-004、HDB-010、HDB-042、HDB-050 | TODO |
-| 17 | HDB-070 | P0 | Golden Query、策略与安全回归 | HDB-011、HDB-030、HDB-041、HDB-042 | TODO |
-| 18 | HDB-071 | P1 | 集成、端到端、压测与故障演练 | HDB-050、HDB-051、HDB-060、HDB-070 | TODO |
-| 19 | HDB-080 | P2 | 多引擎、缓存与成本治理 | HDB-042、HDB-060、HDB-071 | TODO |
-| 20 | HDB-081 | P2 | 真实 IAM/SSO 适配器 | HDB-010、HDB-011 | TODO |
+| 5 | HDB-010 | P0 | 模拟身份与组织属性 | HDB-002、HDB-003、HDB-004 | DONE |
+| 6 | HDB-011 | P0 | RBAC/ABAC 策略决策与数据约束 | HDB-010 | DONE |
+| 7 | HDB-020 | P0 | 语义目录与 Join Graph | HDB-003、HDB-004 | DONE |
+| 8 | HDB-021 | P1 | Schema 导入与授权 RAG | HDB-011、HDB-020 | DONE |
+| 9 | HDB-030 | P0 | Query IR 契约与确定性校验器 | HDB-011、HDB-020 | DONE |
+| 10 | HDB-031 | P1 | 模型网关与结构化 IR 生成 | HDB-004、HDB-021、HDB-030 | DONE |
+| 11 | HDB-040 | P0 | Query IR 到 SQL 的白名单编译器 | HDB-020、HDB-030 | DONE |
+| 12 | HDB-041 | P0 | SQL AST Policy 与权限改写 | HDB-011、HDB-040 | DONE |
+| 13 | HDB-042 | P0 | 统一 Query Proxy | HDB-003、HDB-041 | DONE |
+| 14 | HDB-050 | P1 | 受控问数编排与 BFF/SSE | HDB-030、HDB-031、HDB-042 | DONE |
+| 15 | HDB-051 | P1 | Web 问数、澄清与结果展示 | HDB-004、HDB-050 | DONE |
+| 16 | HDB-060 | P1 | 审计、追踪与运营指标 | HDB-004、HDB-010、HDB-042、HDB-050 | DONE |
+| 17 | HDB-070 | P0 | Golden Query、策略与安全回归 | HDB-011、HDB-030、HDB-041、HDB-042 | DONE |
+| 18 | HDB-071 | P1 | 集成、端到端、压测与故障演练 | HDB-050、HDB-051、HDB-060、HDB-070 | DONE |
+| 19 | HDB-080 | P2 | 多引擎、缓存与成本治理 | HDB-042、HDB-060、HDB-071 | DONE |
+| 20 | HDB-081 | P2 | 真实 IAM/SSO 适配器 | HDB-010、HDB-011 | DONE |
 
 ## 3. P0 基础任务
 
@@ -268,6 +268,28 @@ HuaweiDB 必须使用 JWT、组织属性和审计事件。
 **Review 要点**：检查密码是否用强哈希、JWT 是否设 `exp`/`aud`/签名算法白名单、
 刷新令牌是否可撤销、身份对象是否避免由请求 JSON 直接构造。
 
+**实施记录（2026-07-28，状态：DONE）**：
+
+- 身份模型：metadata V2 建立组织、用户、成员关系、角色、主体属性和 refresh token 表；
+  迁移只包含三个合成用户的非敏感属性，不包含密码或固定哈希。开发启动从 ignored 环境
+  Secret 初始化 BCrypt cost 12 哈希，辅助脚本仅把指定密码写入剪贴板且不打印 Secret。
+- 认证链路：实现 `IdentityProvider`、`LocalIdentityProvider`、`W3IdentityProvider` 替换契约，
+  提供本地登录、refresh 单次轮换、重放检测、token family 撤销、logout 与 token version
+  失效。JWT 使用 HS256 白名单，校验 `typ=at+jwt`、issuer、audience、`exp`/`nbf`，且只携带
+  `sub`、`jti`、`token_version`，不携带可信角色或组织属性。
+- 信任边界：受保护请求每次从 metadata 数据库解析活动用户、组织、角色、属性和
+  `authorization_version`，下游通过不可变 `SubjectContext` 获取主体；严格 JSON 反序列化拒绝
+  客户端自报角色、地域、组织和未知字段。
+- API 与契约：发布 `POST /auth/dev/login`、`POST /api/v1/auth/refresh`、
+  `POST /api/v1/auth/logout`、`GET /api/v1/identity/me`，同步 Java record、JSON Schema、
+  TypeScript、OpenAPI 与 v1 compatibility baseline；敏感 DTO 的字符串表示固定脱敏。
+- 数据源隔离：额外审计连接池声明为非默认候选，Spring Boot 主 JPA/Flyway 固定使用
+  metadata 数据源；启动集成测试断言 metadata/audit JDBC URL、schema 和种子数据物理隔离。
+- 验收证据：真实 PostgreSQL 上 metadata V1/V2/V3 成功；三个用户登录与服务端组织/角色解析
+  成功；refresh 轮换成功，旧 token 重放、轮换后 access token、logout 后 access token 均返回
+  401，客户端伪造属性返回 400。无令牌、篡改/过期/错误 issuer、audience、typ、算法、禁用
+  用户和 token version 失效场景均有自动化回归。
+
 ### HDB-011：RBAC/ABAC 策略决策与数据约束
 
 **目标**：将组织属性转化为可执行的资源权限与数据约束。
@@ -294,6 +316,27 @@ HuaweiDB 必须使用 JWT、组织属性和审计事件。
 **Review 要点**：重点审查默认允许、策略短路、缓存失效、条件解析注入、行过滤跨表别名
 错误以及“管理员”角色的最小化范围。
 
+**实施记录（2026-07-28，状态：DONE）**：
+
+- 策略模型：metadata V3 建立版本化 policy set、RBAC grant、受限 ABAC rule 和结构化约束；
+  资源名与动作由 `ResourceName`、`PolicyAction`、`PolicyTarget` 表达，策略表禁止 SQL、SpEL、
+  MVEL 和脚本，仅允许代码内枚举的运算符与约束类型。
+- 决策语义：`PolicyDecisionPoint` 固定执行“默认拒绝 -> RBAC -> ABAC -> 约束合并”，显式
+  DENY 优先。无活动策略、无匹配 ALLOW、未知密级或策略/审计异常均失败关闭，不降级允许。
+- 数据约束：行过滤全部保留供后续 AST Policy 以 AND 合并；列掩码按
+  `LAST4 < HASH < REDACT` 取最严格规则；最大行数与成本取最小值；导出/分享任一限制即禁止。
+  行过滤仅包含字段 ID、`EQ/IN` 和值列表，不生成可执行 SQL。
+- 缓存与失效：使用有界 Caffeine 缓存，键包含主体、授权版本、组织、角色/属性指纹、策略
+  版本、动作和资源；提供主体级与全量主动失效。当前单实例限制已记录，跨实例 Redis 广播留给
+  HDB-080。
+- 审计：独立 audit 数据源/Flyway V2 记录认证和授权的允许/拒绝、策略版本、稳定 reason code、
+  约束数量和缓存命中；`Instant` 在 JDBC 边界转换为 UTC `OffsetDateTime` 以兼容 PostgreSQL
+  `TIMESTAMP WITH TIME ZONE`。审计失败时不返回未审计成功结果，且不记录密码、token 或 SQL。
+- API 与验收：发布 `POST /api/v1/policies/evaluate`，主体只能来自认证上下文。真实 PostgreSQL
+  黑盒结果为：分析师 `REDACT/1000/禁止导出`，区域经理 `LAST4/5000/允许导出`，数据管理员
+  `HASH/10000/允许导出`；默认拒绝、DENY 优先、密级、冲突合并、缓存隔离/失效均有测试。
+  audit V1/V2 成功且真实请求产生认证/授权成功与拒绝事件；`scripts/verify.ps1` 全仓门禁通过。
+
 ### HDB-020：语义目录与 Join Graph
 
 **目标**：建立物理数据库之上的受治理指标与查询关系模型。
@@ -316,6 +359,22 @@ HuaweiDB 必须使用 JWT、组织属性和审计事件。
 
 **Review 要点**：检查公式是否具备测试、Join 基数是否声明、时间口径是否明确、版本变更
 是否不可变、授权过滤是否发生在检索之前。
+
+**实施记录（2026-07-28，状态：DONE）**：
+
+- 目录模型：metadata V4 建立数据域、发布版本、数据集/字段、指标、公式节点、维度/枚举、
+  术语、指标依赖数据集和带基数的 Join；导入 `retail-sales-v1` 的 6 个首批指标、5 个维度和
+  7 条 Join，策略版本同步升级为 `local-v2`。
+- 公式与版本安全：指标公式使用受限节点 AST，发布前验证节点形状、根可达性、引用完整性、
+  节点环和跨指标依赖环；PostgreSQL 触发器禁止已发布版本及子对象原地更新或删除。
+- 授权目录：`SemanticCatalogService` 固定执行已发布快照 -> 公式验证 -> 数据域 PDP/密级 ->
+  指标/维度 PDP/密级 -> 数据集依赖 -> 引用闭包裁剪；资产决策策略版本必须一致。未知和未授权
+  目录统一失败，枚举、术语、公式和 Join 均不会旁路泄露。
+- Join Graph：只使用授权目录登记边，以稳定排序 BFS 解析最短路径；未知、不可见和不连通
+  数据集无路径，单数据集返回空路径，不从物理外键或模型输出猜测连接。
+- API 与验收：发布 `GET /api/v1/semantic/catalog` 及 Java/JSON Schema/OpenAPI/TypeScript
+  契约；真实 PostgreSQL 验证发布目录、6 个指标、7 条 Join 和不可变触发器。分析师仅看到
+  4 个 INTERNAL 指标，区域经理和数据管理员可看到 6 个，响应均为 `no-store`。
 
 ## 5. P0 Query IR 与安全执行任务
 
@@ -344,6 +403,23 @@ Join 和歧义口径均被拦截或要求澄清；相同规范化输入产生相
 **Review 要点**：检查校验顺序是否先授权后暴露错误细节；禁止自由 `dict` 穿透领域层；
 规范化是否稳定、时间计算是否具有时区和月初/月末测试。
 
+**实施记录（2026-07-28，状态：DONE）**：
+
+- 契约：扩展 `QueryIr v1` 的数据域、时间范围、比较、排序、TopN、置信度、澄清状态和歧义；
+  新增 `ClarificationRequest` 与三态 `QueryValidationResult`，同步 JSON Schema、不可变 Java
+  record、OpenAPI、兼容基线和生成 TypeScript，保留旧 8 参数构造器兼容行为。
+- 校验器：固定执行结构/重复项 -> 授权目录 -> 数据域/歧义 -> 资产关系 -> 过滤类型/枚举 ->
+  时间/时区/日历边界 -> 排序/TopN -> Join Graph -> PDP `max_rows` -> 稳定规范化。未知和
+  未授权统一为 `ASSET_UNAVAILABLE`，无效输入不会进入 SQL 或模型回退路径。
+- 澄清与确定性：缺失时间、多数据域、指标或语义版本歧义返回
+  `CLARIFICATION_REQUIRED`，不猜测默认口径；相同语义输入经稳定排序和类型规范化后产生相同
+  SHA-256 哈希。
+- 审计与 API：发布 `POST /api/v1/query-ir/validate`，只审计候选/规范化 IR 哈希、结果、语义/
+  策略版本和稳定 reason code，不记录自然语言、过滤值、完整 IR 或 SQL；响应为 `no-store`。
+- 验收证据：全仓 Maven `verify` 通过 66 个 Server 测试及契约/Query Proxy 测试、Modulith、
+  ArchUnit、Checkstyle、Spotless 和 JaCoCo 80% 门禁；真实 PostgreSQL/HTTP 黑盒验证 VALID、
+  澄清、拒绝、权限行数限制、未知资产隐藏、顺序无关稳定哈希和审计落库。
+
 ### HDB-040：Query IR 到 SQL 的白名单编译器
 
 **目标**：从受验证的语义查询计划生成确定、参数化的 MySQL SQL。
@@ -367,6 +443,18 @@ Join 和歧义口径均被拦截或要求澄清；相同规范化输入产生相
 
 **Review 要点**：重点检查标识符白名单、Calcite 节点来源、JDBC 参数绑定、空列表/NULL/
 时区边界、聚合与非聚合列一致性、跨域 Join，以及是否存在绕过 AST Builder 的字符串模板。
+
+**实施记录（2026-07-28，状态：DONE）**：
+
+- 模块与契约：新增 `querycompiler` Modulith 模块及不可变 `QueryPlan`、`CompiledQuery`、
+  `QueryCompilation` 边界；编译入口只接受状态为 `VALID` 且 IR、语义模型和策略版本匹配的
+  `QueryValidationResult` 与授权语义目录快照。
+- 确定性编译：`DeterministicQueryCompiler` 仅从语义指标公式、字段和 Join Graph 选择物理
+  对象，使用 Calcite `SqlNode` 构造聚合、分组、排序、TopN、日期粒度及同比/环比；所有用户
+  值均为动态参数，并稳定输出 MySQL SQL、参数顺序、引用对象和编译 AST SHA-256。
+- 安全与测试：攻击字符串只进入类型化参数，未知资产、未授权对象、非法公式/Join 和非
+  `VALID` IR 默认拒绝；Golden IR、稳定哈希、比较窗口、跨表 Join 和参数化均有单元测试，
+  编译器不导入 MySQL Driver，也不连接数据库。
 
 ### HDB-041：SQL AST Policy 与权限改写
 
@@ -395,6 +483,18 @@ Join 和歧义口径均被拦截或要求澄清；相同规范化输入产生相
 **Review 要点**：需要安全专项 Review。检查 parser 方言、CTE/别名对象解析、策略注入的
 优先级、重复 `LIMIT`、谓词逻辑括号、函数白名单、失败回退和改写后二次解析。
 
+**实施记录（2026-07-28，状态：DONE）**：
+
+- AST 安全边界：新增 `sqlpolicy` Modulith 模块，`DeterministicSqlPolicyEnforcer` 和内部
+  `SqlAstAnalyzer` 封装 Calcite；固定执行“解析、核对、AST 改写、序列化、再解析、再核对、
+  重哈希”，解析失败无正则或首词回退。
+- 白名单与改写：当前策略 Profile 只允许单条基础 `SELECT`，默认拒绝多语句、CTE、子查询、
+  UNION、危险函数、不连续参数和额外对象；逐项核对编译 AST 哈希、表、列、函数和参数序号，
+  AST 注入行过滤、半开时间区间、列掩码、强制 `LIMIT` 与 Request ID Hint。
+- 审计与测试：改写后生成批准 AST SHA-256；审计只记录 ID、规则、结果和哈希，不记录 SQL、
+  参数值或凭据。测试覆盖行/时间/掩码/LIMIT 改写、多语句、危险函数、伪造哈希和额外对象
+  拒绝；嵌套/CTE 输入在本 Profile 中整体拒绝，不能形成绕过路径。
+
 ### HDB-042：统一 Query Proxy
 
 **目标**：使 Proxy 成为唯一可连接 MySQL 的受控执行入口。
@@ -420,6 +520,28 @@ Join 和歧义口径均被拦截或要求澄清；相同规范化输入产生相
 **Review 要点**：需要数据平台与安全专项 Review。检查网络边界、服务间身份、只读账号、
 池泄露、超时可否中断、结果流式缓冲、缓存是否按权限隔离以及错误脱敏。
 
+**实施记录（2026-07-28，状态：DONE）**：
+
+- 独立执行边界：`apps/query-proxy` 发布 `POST /internal/v1/queries/execute`；只有该进程含
+  MySQL Driver、Hikari 和 `QUERY_DATASOURCE_*`，Server 的架构测试禁止 MySQL Driver 与
+  `java.sql`。Proxy 使用只读连接、UTC 会话、类型化 `PreparedStatement`、查询超时、结果上限
+  和部署侧固定表/函数白名单。
+- 服务认证与二次校验：新增版本化 Java/JSON Schema/TypeScript/OpenAPI 内部契约；对原始请求
+  字节执行 HMAC-SHA256，校验服务身份、时间窗、有效期和重放。Proxy 独立重验 Calcite AST、
+  Request ID Hint、批准哈希、表/列/函数、参数序号、策略版本、成本与 `LIMIT`，失败默认拒绝。
+- 治理与取消：实现按主体/数据域/查询指纹的限流、主体并发、权限隔离缓存、安全错误与审计；
+  `POST /internal/v1/queries/cancel` 以独立签名契约调用 JDBC `Statement.cancel()`。注册完成点原子
+  终结，取消与成功结果不能同时成立；重复或已结束取消幂等 `204`，测试验证 Statement 和
+  Connection 释放。
+- 门禁证据：全仓 Maven `verify` 共通过 110 个测试（config-security 5、contracts 8、Server
+  77、Query Proxy 20），Spotless、Checkstyle、SpotBugs、JaCoCo 80%、Modulith 和 ArchUnit
+  全部通过；`verify.ps1` 的 294 文件 Secret 扫描、契约漂移、TypeScript、Biome、Next.js 构建
+  通过，OSS Index 无已知漏洞。
+- 基础设施与运行证据：真实 MySQL 只读账号允许 `SELECT` 且拒绝 DDL/DML/GRANT，PostgreSQL
+  metadata/audit 迁移含 V5 成功。最新 JAR 在 `127.0.0.1:18081` 健康为 `UP`；真实聚合返回
+  `300000`，首次/再次请求分别为 `200, cache_hit=false/true`，无签名请求返回
+  `401 SERVICE_AUTHENTICATION_FAILED`，连续两个已结束查询取消请求均返回 `204`。
+
 ### HDB-070：Golden Query、策略与安全回归
 
 **目标**：把正确性和安全性变成可重复的发布门禁。
@@ -443,6 +565,30 @@ Join 和歧义口径均被拦截或要求澄清；相同规范化输入产生相
 **Review 要点**：检查夹具是否包含真实敏感数据、是否只断言“模型文本看似正确”、是否有
 越权反例和回归版本锁定，防止通过修改预期值掩盖回归。
 
+**实施记录（2026-07-28，状态：DONE）**：
+
+- 版本化夹具：新增 `test-fixtures/security-regression/v1`，Manifest 以换行规范化 SHA-256
+  锁定 Golden Query 4 例、权限矩阵 15 例、AST 对抗 10 例和 Proxy 对抗 10 例。严格类型化
+  加载器与 4 个完整性测试拒绝未知/未登记文件、哈希漂移、重复 ID、非确定性录制、真实凭据
+  形态以及禁止的 SQL/凭据/结果字段。
+- Golden Query：固定 `deterministic-stub`、录制模型/Prompt 版本和温度 `0`，覆盖区域销售、
+  同比、指标歧义澄清和未授权毛利率拒绝。专用合成语义目录验证 IR、三表 Join Graph、参数
+  顺序、SQL 白名单特征、行列权限改写、LIMIT、规则命中和结果展示约束，不依赖外部模型/网络。
+- 权限与攻击：实际 H2/Flyway V2+V3 策略矩阵覆盖角色、组织、地域、密级、QUERY/EXPORT/
+  SHARE/AUDIT、表列直访默认拒绝、行过滤、列掩码、成本和行数。Calcite 样本精确锁定最早
+  拒绝原因；Proxy 固定时钟验证身份、请求字节、重放、时间窗、AST、对象、Hint、策略、LIMIT
+  和参数序号。
+- 报告与 CI：`scripts/security-regression.ps1` 执行 41 个参数化回归和 4 个套件完整性测试；
+  失败断言包含 `[IR|POLICY|AST|PROXY] case-id`。GitHub Actions 独立 job 始终运行并在成功或
+  失败时上传 Surefire 报告；普通 Maven `verify` 仍执行同一套测试。
+- 测试原则：确定性 CI 与真实模型评测明确分离。真实模型只能作为记录 Provider、模型、Prompt
+  版本和温度的质量评测，不能替代 PDP、IR、AST 或 Proxy 安全门禁。完整维护和 Review 规则见
+  `docs/security-regression.md`。
+- 门禁证据：全仓 `verify.ps1` 共通过 155 个 Surefire 测试，Spotless、Checkstyle、SpotBugs、
+  JaCoCo 80%、Modulith、ArchUnit、契约漂移、TypeScript、Biome 和 Next.js 构建全部通过；
+  Secret 扫描覆盖 311 个文件，OSS Index 无已知漏洞。真实 MySQL 只读账号允许 SELECT 且拒绝
+  DDL/DML/GRANT，PostgreSQL metadata/audit 迁移成功，`git diff --check` 无空白错误。
+
 ## 6. P1 应用与运营任务
 
 ### HDB-021：Schema 导入与授权 RAG
@@ -460,6 +606,24 @@ Join 和歧义口径均被拦截或要求澄清；相同规范化输入产生相
 
 **Review 要点**：检查先授权后检索、向量索引删除/变更同步、Chunk 是否含敏感注释、召回
 失败是否降级为受控澄清。
+
+**实施记录（2026-07-28，状态：DONE）**：
+
+- 受控导入：Query Proxy 新增 HMAC 保护的 `POST /internal/v1/schema/inspect`，仅遍历部署
+  allowlist 内表的 `DatabaseMetaData`；表、列、索引和快照均生成稳定 SHA-256 指纹，Server
+  不引入 MySQL Driver、不持有分析库凭据。
+- 增量同步：`POST /api/v1/schema/synchronize` 仅允许 `DATA_ADMIN`，把物理资产映射到已发布
+  语义数据集/字段；相同快照返回 `UNCHANGED`，变化资产按指纹更新，删除或失去映射的资产同步
+  删除。源注释和索引摘要清理控制字符并分别限制为 512/2048 字符；源注释始终受控持久化，默认
+  不进入 Chunk/Embedding，开关只能由服务端配置启用。
+- 授权 RAG：检索入口先调用 `SemanticCatalogService.loadAuthorizedCatalog`，再以授权后的
+  `dataset_id`/`field_id` 参数查询物理 Chunk；候选使用精确 ID、术语、token overlap 和本地
+  hash embedding 评分，以稳定 ID 重排并返回可解释原因。Chunk 数、候选数和字符数均有硬上限，
+  `retrieval_version` 绑定语义、策略、Schema 指纹和 embedding 版本。
+- Fail-closed 与测试：无映射资产不建立 Chunk，未授权资产在打分前排除，空召回返回受控澄清且
+  不调用模型。测试覆盖 Proxy allowlist/元数据清理、HMAC、指纹不变、删除传播、注释与索引限长、
+  管理员边界、授权过滤和配置边界；详细运行与 Review 规则见
+  `docs/schema-rag-and-model-gateway.md`。
 
 ### HDB-031：模型网关与结构化 IR 生成
 
@@ -479,6 +643,26 @@ Join 和歧义口径均被拦截或要求澄清；相同规范化输入产生相
 **Review 要点**：检查 token/超时上限、重试幂等性、日志脱敏、Prompt 中是否含未授权资产、
 JSON 解析是否 fail-closed、模型名称/URL 是否只来自受控配置。
 
+**实施记录（2026-07-28，状态：DONE）**：
+
+- 端口与 Adapter：领域层定义自有 `ModelGateway`，Spring AI 2.0.0 实现严格位于
+  `integration/model` Adapter；Provider URL、API Key、模型和 Prompt 版本只来自 Secret-safe
+  服务端配置，请求不能覆盖。Server 之外的模块不依赖 Spring AI。
+- 受控调用：OpenAI 兼容 `ChatModel` 固定 `temperature=0`，配置输出 token、超时、有限重试、
+  公平 Semaphore 并发上限和获取超时；请求只含问题、请求绑定版本和已授权 Chunk，使用版本化
+  Query IR JSON Schema response format，不允许自由 SQL 或说明文本。
+- 双重校验：响应严格反序列化为不可变 `QueryIr`，先验证 Bean 约束、`query_id` 和语义版本
+  绑定，再无条件调用 HDB-030 `QueryIrValidator`；无效 JSON、空响应、超时和绑定不一致统一
+  fail-closed，生成 API 不连接 SQL 编译或 Query Proxy 执行端点。
+- API 与审计：发布 `POST /api/v1/query-ir/generate` 及 Java/JSON Schema/OpenAPI/TypeScript
+  契约；审计仅保存问题哈希、版本、Chunk 数、token 用量和结果状态，不保存 Key、完整 Prompt、
+  原始模型 payload 或自然语言。模型桩测试覆盖 JSON Schema 选项、无效输出、空召回和 HDB-030
+  验证链；完整自然语言问数状态机仍由 HDB-050 实现。
+- 门禁证据：全仓 `verify.ps1` 通过 173 个 Surefire 测试（零失败/错误/跳过）以及 Spotless、
+  Checkstyle、SpotBugs、JaCoCo、Modulith、ArchUnit、契约漂移、TypeScript、Biome 和 Next.js
+  生产构建；Secret 扫描覆盖 356 个文件。独立安全回归 45 例全部通过，Maven/pnpm 依赖审计未
+  发现已知漏洞，`git diff --check` 无空白错误。
+
 ### HDB-050：受控问数编排与 BFF/SSE
 
 **目标**：把身份、检索、模型、IR、Policy、Proxy 和结果统一成可取消的问数状态机。
@@ -497,6 +681,25 @@ Spring MVC `SseEmitter` 发送阶段事件和最终结果；支持用户澄清�
 **Review 要点**：检查状态机转移、取消传播、会话授权、幂等、事件顺序、异常传播以及是否
 存在绕过 AST/Proxy 的分支。
 
+**实施记录（2026-07-28，状态：DONE）**：
+
+- 确定性编排：新增显式状态机，固定执行 `SUBMITTED -> GENERATING_IR -> COMPILING ->
+  APPLYING_POLICY -> EXECUTING -> COMPLETED`，并以 `CLARIFICATION_REQUIRED`、`REJECTED`、
+  `CANCELLED` 和 `FAILED` 表达所有非成功终态。编排只组合 HDB-021/HDB-031/HDB-030/
+  HDB-040/HDB-041/HDB-042 的既有受控端口，不在 Controller 或 BFF 中生成、解析或放宽 SQL。
+- 会话与幂等：会话、幂等键、事件和任务均按认证主体隔离；幂等键绑定请求规范化后的 SHA-256，
+  相同键重放返回原会话，不同请求复用同一键稳定拒绝。澄清答案累积后重新进入完整链路，长度与
+  状态在同一临界区校验；线程池、队列、会话数和事件历史均有服务端硬上限。
+- SSE 与取消：发布带单调事件序号的 `SseEmitter` 流，支持 `Last-Event-ID` 回放并过滤重复事件；
+  客户端取消、SSE 断连和服务关闭均向编排任务及 Query Proxy 传播取消。并发完成/取消通过原子
+  终结保证唯一终态，内部异常统一映射为稳定、脱敏的错误码。
+- BFF 与导出：发布提交、列表、详情、澄清、取消、事件和导出七个 `/api/v1/queries` 接口；
+  每次读取均重新校验主体所有权。导出不信任前端历史状态，而是实时二次调用 PDP 授权，并对
+  CSV 单元格实施公式注入防护。
+- 验收边界：单元与集成测试覆盖成功、澄清、拒绝、幂等冲突、主体隔离、事件回放、断连取消、
+  超时/模型失败、Proxy 取消和导出二次授权。当前会话及事件历史是有界内存状态，服务重启后不
+  保留；跨实例持久化、分布式事件恢复和故障演练属于 HDB-060/HDB-071。
+
 ### HDB-051：Web 问数、澄清与结果展示
 
 **目标**：提供受控、可解释的内部问数体验。
@@ -513,6 +716,24 @@ Spring MVC `SseEmitter` 发送阶段事件和最终结果；支持用户澄清�
 
 **Review 要点**：检查 XSS、Markdown/图表数据渲染、令牌存储、错误回显、下载链接授权、
 长文本布局和 SSE 重连造成的重复执行。
+
+**实施记录（2026-07-28，状态：DONE）**：
+
+- 认证与会话：实现开发身份登录、退出、会话恢复和历史查询；访问令牌只保存在内存，刷新令牌
+  只保存在 `sessionStorage`，单飞刷新机制保证并发 `401` 只执行一次轮换。浏览器不持有数据库
+  凭据、模型 Secret、角色声明或可执行 SQL。
+- 问数交互：实现问题提交、客户端幂等键、会话选择、取消、重新提问和 Query ID 复制；使用
+  `fetch + ReadableStream` 解析 SSE，断线后携带 `Last-Event-ID` 恢复原会话，不重新提交请求。
+  阶段状态条、稳定错误态和澄清表单覆盖编排的全部可见状态。
+- 受控展示：结果支持表格、柱状图和折线图，表格最多渲染 200 行、图表最多 12 个有限数值点；
+  展示 Query ID、指标口径、时间范围、刷新时间和脱敏标记。导出按钮完全由后端返回的实时权限
+  控制并调用 BFF 导出接口，前端不自行拼装下载数据。
+- 前端安全与布局：服务端文本按普通 React 文本渲染，不使用 `dangerouslySetInnerHTML`，不解析
+  HTML/Markdown，也不展示生成 SQL；长文本、宽表、桌面及移动端布局均设置稳定响应式约束。
+  Next.js 仅通过同源 `/auth/*` 与 `/api/*` 代理访问受控后端来源。
+- 验收证据：Vitest 覆盖 SSE 分块、CRLF、非法事件和图表数值/点数边界；TypeScript、Biome、
+  Next.js 生产构建及全仓门禁通过。本地 Web 已可在 `http://127.0.0.1:3000` 访问；当前环境无
+  可用浏览器绑定，因此未完成截图级桌面/移动端视觉验收，该项纳入 HDB-071 端到端验收。
 
 ### HDB-060：审计、追踪与运营指标
 
@@ -531,6 +752,24 @@ Spring MVC `SseEmitter` 发送阶段事件和最终结果；支持用户澄清�
 **Review 要点**：检查敏感字段掩码、事件顺序、日志基数、采样策略、审计写入失败、时钟
 一致性和审计表的访问权限。
 
+**实施记录（2026-07-29，状态：DONE）**：
+
+- 审计证据：建立独立 PostgreSQL audit datasource、Flyway schema、事务化事件/属性写入和
+  keyset cursor 查询；认证、授权、Schema Retrieval、模型调用、IR 校验、SQL Policy、Query
+  Proxy 执行、编排、结果访问与导出均记录 `request_id`、`trace_id` 和受控摘要。
+- 安全边界：`AuditRecord` 拒绝 SQL、Prompt、Secret、令牌、Cookie 等高风险属性名和控制字符；
+  审计查询必须通过 PDP `AUDIT/domain:governance`，本地仅 `DATA_ADMIN` 可访问，查询行为本身
+  继续审计。审计数据库不可用时 API 启动失败，避免无证据执行。
+- 指标与追踪：接入 Micrometer Prometheus、Micrometer Observation 和 OpenTelemetry context，
+  覆盖审计写入、策略决定、IR、模型 token/延迟、查询行数/扫描量/延迟/缓存、Proxy outcome
+  以及声明的 P95、错误率、并发目标；高基数字段不作为 metric tag。`/actuator/prometheus`
+  仅允许 `DATA_ADMIN`。
+- 生命周期：审计保留期和清理周期可配置，清理失败保留现有证据并产生错误日志/指标。详细
+  运行规则、指标和事件查询见 `docs/observability-and-e2e.md`。
+- 验收证据：审计存储、游标、PDP、敏感字段、保留期、指标与受保护 Prometheus endpoint
+  均有单元/集成测试；Compose E2E 验证一个 `request_id` 可关联完整问数阶段且分析师无法查询
+  审计。
+
 ### HDB-071：集成、端到端、压测与故障演练
 
 **目标**：用接近实际的运行方式验证系统门槛。
@@ -547,6 +786,24 @@ Spring MVC `SseEmitter` 发送阶段事件和最终结果；支持用户澄清�
 
 **Review 要点**：检查压测数据隔离、超时取消真实性、资源清理、灾难演练是否覆盖安全服务
 故障和验收阈值是否量化。
+
+**实施记录（2026-07-29，状态：DONE）**：
+
+- 基础集成：新增 Maven `e2e` profile 和 Testcontainers 模块，CI 使用隔离的 PostgreSQL/
+  pgvector、MySQL、Redis 运行时验证真实驱动连接，不把生产 MySQL driver 引入 API。
+- 完整链路：Compose overlay 运行 PostgreSQL、Redis、MySQL、确定性模型桩、Query Proxy、API
+  和 Web；API 无 analytics 网络，Query Proxy 无宿主机端口，三类模拟身份均完成 Golden
+  Query，并校验关联审计事件和审计访问拒绝。
+- 有界故障：Spring AI 底层 HTTP 客户端使用显式连接/读取/写入/总请求超时，SDK 重试关闭，
+  由 ModelGateway 统一受控重试；API 到 Proxy 保留固定 1 秒响应宽限，使数据库执行超时能
+  稳定映射为 `QUERY_TIMEOUT`，但不扩大 SQL 执行预算。
+- 演练与恢复：`scripts/fault-drill.ps1` 已通过模型超时、MySQL 慢查询、策略拒绝、Redis
+  故障、审计库不可用和恢复后新查询/审计连续性；所有故障均无授权绕过或敏感错误回显。
+- 性能基线：`scripts/load-test.ps1` 以 18 请求、并发 6 验证，最新 P95 为 755 ms、错误率 0，
+  低于 5000 ms 和 0.01 阈值。`scripts/e2e.ps1`、`scripts/load-test.ps1`、
+  `scripts/fault-drill.ps1` 将结构化报告写入 `.logs/hdb071/`。
+- 操作手册：`docs/observability-and-e2e.md` 记录集成、E2E、压测、故障演练、指标解释和
+  审计库/模型/Proxy 故障恢复步骤。
 
 ## 7. P2 演进任务
 
@@ -565,6 +822,13 @@ Spring MVC `SseEmitter` 发送阶段事件和最终结果；支持用户澄清�
 
 **Review 要点**：检查跨引擎语义差异、AST 方言覆盖、缓存隔离、成本统计可信度和降级路线。
 
+**完成证据（2026-07-29）**：已实现 MySQL/Doris/Trino/ClickHouse 注册、独立只读池、
+域路由和 Calcite 方言；Proxy 对引擎、表、函数、行数和成本二次校验；结果缓存按主体、授权
+范围、引擎、语义/策略版本、IR/AST、参数和掩码隔离。QPM、主体并发、排队和每主体/引擎
+成本窗口按固定顺序准入，缓存命中及排队失败不扣执行成本。Schema 导入复用同一引擎注册表，
+Grafana 治理面板和稳定错误码已发布。单元/安全回归及统一 `verify` 已通过；真实目标版本的
+Trino/ClickHouse/Doris Golden Query 认证仍是每个生产部署的上线门禁，不能由 H2/Mock 代替。
+
 ### HDB-081：真实 IAM/SSO 适配器
 
 **目标**：替换本地开发身份而不影响问数核心。
@@ -579,6 +843,13 @@ Spring MVC `SseEmitter` 发送阶段事件和最终结果；支持用户澄清�
 
 **Review 要点**：需要身份平台专项评审，检查 issuer/audience、JWK 轮换、时钟偏差、属性
 映射、降级行为、审计主体一致性和回退是否会扩大权限。
+
+**完成证据（2026-07-29）**：已实现 `LOCAL/OIDC/DUAL` 适配，企业令牌固定 RS256、
+issuer/audience/JWK Set/`typ`/时钟偏差/最大生命周期校验；组织、角色、属性和授权/token
+版本只经显式白名单映射。共享 Redis 以 SHA-256 key 和有界 TTL 保存撤销状态，故障时认证
+默认拒绝；管理员撤销 API 不审计 token ID。`DUAL` 必须设置截止时间，截止后本地 JWT 和
+refresh/logout 均拒绝。Query IR、AST、Proxy 无 Provider 分支。OIDC、撤销、灰度截止、
+Secret 扫描、安全回归、统一 `verify` 和依赖审计均通过。
 
 ## 8. 任务依赖与发布门禁
 

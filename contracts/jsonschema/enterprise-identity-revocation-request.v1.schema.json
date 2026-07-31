@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/enterprise-identity-revocation-request.schema.json",
+  "title": "EnterpriseIdentityRevocationRequest",
+  "type": "object",
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "external_subject_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "token_id": { "type": ["string", "null"], "minLength": 1, "maxLength": 128 },
+    "token_expires_at": { "type": ["string", "null"], "format": "date-time" },
+    "minimum_token_version": { "type": ["integer", "null"], "minimum": 1 }
+  },
+  "required": [
+    "contract_version",
+    "external_subject_id",
+    "token_id",
+    "token_expires_at",
+    "minimum_token_version"
+  ],
+  "anyOf": [
+    { "required": ["token_id", "token_expires_at"], "properties": { "token_id": { "type": "string" }, "token_expires_at": { "type": "string" } } },
+    { "required": ["minimum_token_version"], "properties": { "minimum_token_version": { "type": "integer" } } }
+  ],
+  "additionalProperties": false
+}

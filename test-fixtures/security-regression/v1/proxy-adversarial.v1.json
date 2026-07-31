@@ -1,0 +1,15 @@
+{
+  "suiteVersion": "1.0",
+  "cases": [
+    { "id": "wrong-service-identity", "boundary": "AUTH", "mutation": "WRONG_IDENTITY", "expectedErrorCode": "SERVICE_AUTHENTICATION_FAILED" },
+    { "id": "tampered-request-bytes", "boundary": "AUTH", "mutation": "TAMPERED_BODY", "expectedErrorCode": "SERVICE_AUTHENTICATION_FAILED" },
+    { "id": "replayed-signature", "boundary": "AUTH", "mutation": "REPLAY", "expectedErrorCode": "SERVICE_AUTHENTICATION_FAILED" },
+    { "id": "expired-signature", "boundary": "AUTH", "mutation": "EXPIRED_TIMESTAMP", "expectedErrorCode": "SERVICE_AUTHENTICATION_FAILED" },
+    { "id": "forged-approved-ast", "boundary": "VERIFIER", "mutation": "FORGED_AST_HASH", "expectedErrorCode": "SQL_POLICY_REJECTED" },
+    { "id": "additional-declared-table", "boundary": "VERIFIER", "mutation": "ADDITIONAL_TABLE", "expectedErrorCode": "SQL_POLICY_REJECTED" },
+    { "id": "missing-request-hint", "boundary": "VERIFIER", "mutation": "MISSING_HINT", "expectedErrorCode": "SQL_POLICY_REJECTED" },
+    { "id": "unaccepted-policy-version", "boundary": "VERIFIER", "mutation": "UNACCEPTED_POLICY", "expectedErrorCode": "SQL_POLICY_REJECTED" },
+    { "id": "limit-above-approved-max", "boundary": "VERIFIER", "mutation": "EXCESSIVE_LIMIT", "expectedErrorCode": "SQL_POLICY_REJECTED" },
+    { "id": "non-contiguous-parameter", "boundary": "VERIFIER", "mutation": "PARAMETER_GAP", "expectedErrorCode": "SQL_POLICY_REJECTED" }
+  ]
+}

@@ -106,28 +106,72 @@ function Invoke-HuaweiDbCompose {
         [Parameter(Mandatory = $true, Position = 0)]
         [string]$EnvironmentFile,
         [Parameter(Mandatory = $true, Position = 1)]
-        [string]$ComposeFile,
+        [string[]]$ComposeFile,
         [Parameter(Position = 2, ValueFromRemainingArguments = $true)]
         [string[]]$Arguments
     )
 
     $runtime = Get-ContainerRuntime
+    $composeArguments = @("--env-file", $EnvironmentFile)
+    foreach ($file in $ComposeFile) {
+        $composeArguments += @("-f", $file)
+    }
     if ($runtime.Mode -eq "native") {
-        & docker compose --env-file $EnvironmentFile -f $ComposeFile @Arguments
+        & docker compose @composeArguments @Arguments
         return
     }
 
     $wslEnvironmentFile = Convert-ToWslPath $EnvironmentFile
-    $wslComposeFile = Convert-ToWslPath $ComposeFile
+    $wslComposeArguments = @("--env-file", $wslEnvironmentFile)
+    foreach ($file in $ComposeFile) {
+        $wslComposeArguments += @("-f", (Convert-ToWslPath $file))
+    }
     $previousErrorActionPreference = $ErrorActionPreference
     try {
         $ErrorActionPreference = "Continue"
         & wsl -d $runtime.Distribution -u root -- docker compose `
-            --env-file $wslEnvironmentFile -f $wslComposeFile @Arguments
+            @wslComposeArguments @Arguments
         $composeExitCode = $LASTEXITCODE
     }
     finally {
         $ErrorActionPreference = $previousErrorActionPreference
     }
     $global:LASTEXITCODE = $composeExitCode
+}
+
+function Invoke-HuaweiDbDockerBuild {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Context,
+        [Parameter(Mandatory = $true)]
+        [string]$Dockerfile,
+        [Parameter(Mandatory = $true)]
+        [string]$Image
+    )
+
+    $runtime = Get-ContainerRuntime
+    if ($runtime.Mode -eq "native") {
+        $previousBuildKit = [Environment]::GetEnvironmentVariable("DOCKER_BUILDKIT", "Process")
+        try {
+            [Environment]::SetEnvironmentVariable("DOCKER_BUILDKIT", "0", "Process")
+            & docker build --file $Dockerfile --tag $Image $Context
+        } finally {
+            [Environment]::SetEnvironmentVariable("DOCKER_BUILDKIT", $previousBuildKit, "Process")
+        }
+        return
+    }
+
+    $wslContext = Convert-ToWslPath $Context
+    $wslDockerfile = Convert-ToWslPath $Dockerfile
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = "Continue"
+        & wsl -d $runtime.Distribution -u root -- env DOCKER_BUILDKIT=0 docker build `
+            --file $wslDockerfile --tag $Image $wslContext
+        $buildExitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
+    $global:LASTEXITCODE = $buildExitCode
 }

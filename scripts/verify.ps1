@@ -13,6 +13,8 @@ corepack pnpm format:check
 Assert-LastExitCode "Frontend format check"
 corepack pnpm lint:web
 Assert-LastExitCode "Frontend lint"
+corepack pnpm test:web
+Assert-LastExitCode "Frontend tests"
 corepack pnpm typecheck:web
 Assert-LastExitCode "Frontend typecheck"
 corepack pnpm build:web

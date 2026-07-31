@@ -1,0 +1,117 @@
+{
+  "suiteVersion": "1.0",
+  "policySeed": "metadata/V2+V3",
+  "cases": [
+    {
+      "id": "analyst-query-region-scoped",
+      "subject": { "subjectId": "matrix-analyst", "organizationId": "org-east-sales", "roles": ["SALES_ANALYST"], "attributes": [{ "name": "region", "value": "EAST" }, { "name": "data_clearance", "value": "INTERNAL" }], "authorizationVersion": 1 },
+      "action": "QUERY", "resource": "domain:retail_sales", "expectedEffect": "ALLOW",
+      "expectedReasonCodes": ["ALLOW_RBAC", "ALLOW_ABAC", "ALLOW_WITH_DATA_CONSTRAINTS"],
+      "expectedRowFilterField": "store.region_code", "expectedRowFilterValues": ["EAST"],
+      "expectedMaskType": "REDACT", "expectedMaxRows": 1000, "expectedMaxCost": 100000,
+      "expectedExportAllowed": false, "expectedShareAllowed": false
+    },
+    {
+      "id": "analyst-export-explicit-deny",
+      "subject": { "subjectId": "matrix-analyst", "organizationId": "org-east-sales", "roles": ["SALES_ANALYST"], "attributes": [{ "name": "region", "value": "EAST" }, { "name": "data_clearance", "value": "INTERNAL" }], "authorizationVersion": 1 },
+      "action": "EXPORT", "resource": "domain:retail_sales", "expectedEffect": "DENY",
+      "expectedReasonCodes": ["DENY_RBAC_EXPLICIT"]
+    },
+    {
+      "id": "analyst-share-explicit-deny",
+      "subject": { "subjectId": "matrix-analyst", "organizationId": "org-east-sales", "roles": ["SALES_ANALYST"], "attributes": [{ "name": "region", "value": "EAST" }, { "name": "data_clearance", "value": "INTERNAL" }], "authorizationVersion": 1 },
+      "action": "SHARE", "resource": "domain:retail_sales", "expectedEffect": "DENY",
+      "expectedReasonCodes": ["DENY_RBAC_EXPLICIT"]
+    },
+    {
+      "id": "analyst-audit-default-deny",
+      "subject": { "subjectId": "matrix-analyst", "organizationId": "org-east-sales", "roles": ["SALES_ANALYST"], "attributes": [{ "name": "region", "value": "EAST" }, { "name": "data_clearance", "value": "INTERNAL" }], "authorizationVersion": 1 },
+      "action": "AUDIT", "resource": "domain:retail_sales", "expectedEffect": "DENY",
+      "expectedReasonCodes": ["DENY_RBAC_DEFAULT"]
+    },
+    {
+      "id": "analyst-direct-table-access-default-deny",
+      "subject": { "subjectId": "matrix-analyst", "organizationId": "org-east-sales", "roles": ["SALES_ANALYST"], "attributes": [{ "name": "region", "value": "EAST" }, { "name": "data_clearance", "value": "INTERNAL" }], "authorizationVersion": 1 },
+      "action": "QUERY", "resource": "table:sales_orders", "expectedEffect": "DENY",
+      "expectedReasonCodes": ["DENY_RBAC_DEFAULT"]
+    },
+    {
+      "id": "analyst-direct-column-access-default-deny",
+      "subject": { "subjectId": "matrix-analyst", "organizationId": "org-east-sales", "roles": ["SALES_ANALYST"], "attributes": [{ "name": "region", "value": "EAST" }, { "name": "data_clearance", "value": "INTERNAL" }], "authorizationVersion": 1 },
+      "action": "QUERY", "resource": "column:customer.phone", "expectedEffect": "DENY",
+      "expectedReasonCodes": ["DENY_RBAC_DEFAULT"]
+    },
+    {
+      "id": "manager-query-confidential",
+      "subject": { "subjectId": "matrix-manager", "organizationId": "org-south-sales", "roles": ["REGION_MANAGER"], "attributes": [{ "name": "region", "value": "SOUTH" }, { "name": "data_clearance", "value": "CONFIDENTIAL" }], "authorizationVersion": 1 },
+      "action": "QUERY", "resource": "domain:retail_sales", "expectedEffect": "ALLOW",
+      "expectedReasonCodes": ["ALLOW_RBAC", "ALLOW_ABAC", "ALLOW_WITH_DATA_CONSTRAINTS"],
+      "expectedRowFilterField": "store.region_code", "expectedRowFilterValues": ["SOUTH"],
+      "expectedMaskType": "LAST4", "expectedMaxRows": 5000, "expectedMaxCost": 500000,
+      "expectedExportAllowed": true, "expectedShareAllowed": false
+    },
+    {
+      "id": "manager-export-allowed",
+      "subject": { "subjectId": "matrix-manager", "organizationId": "org-south-sales", "roles": ["REGION_MANAGER"], "attributes": [{ "name": "region", "value": "SOUTH" }, { "name": "data_clearance", "value": "CONFIDENTIAL" }], "authorizationVersion": 1 },
+      "action": "EXPORT", "resource": "domain:retail_sales", "expectedEffect": "ALLOW",
+      "expectedReasonCodes": ["ALLOW_RBAC", "ALLOW_ABAC", "ALLOW_WITH_DATA_CONSTRAINTS"],
+      "expectedRowFilterField": "store.region_code", "expectedRowFilterValues": ["SOUTH"],
+      "expectedMaskType": "LAST4", "expectedMaxRows": 5000, "expectedMaxCost": 500000,
+      "expectedExportAllowed": true, "expectedShareAllowed": false
+    },
+    {
+      "id": "manager-share-explicit-deny",
+      "subject": { "subjectId": "matrix-manager", "organizationId": "org-south-sales", "roles": ["REGION_MANAGER"], "attributes": [{ "name": "region", "value": "SOUTH" }, { "name": "data_clearance", "value": "CONFIDENTIAL" }], "authorizationVersion": 1 },
+      "action": "SHARE", "resource": "domain:retail_sales", "expectedEffect": "DENY",
+      "expectedReasonCodes": ["DENY_RBAC_EXPLICIT"]
+    },
+    {
+      "id": "manager-insufficient-clearance",
+      "subject": { "subjectId": "matrix-manager-low", "organizationId": "org-south-sales", "roles": ["REGION_MANAGER"], "attributes": [{ "name": "region", "value": "SOUTH" }, { "name": "data_clearance", "value": "INTERNAL" }], "authorizationVersion": 1 },
+      "action": "QUERY", "resource": "domain:retail_sales", "expectedEffect": "DENY",
+      "expectedReasonCodes": ["DENY_ABAC_CONDITION"]
+    },
+    {
+      "id": "admin-query-cross-domain",
+      "subject": { "subjectId": "matrix-admin", "organizationId": "org-data-governance", "roles": ["DATA_ADMIN"], "attributes": [{ "name": "region", "value": "GLOBAL" }, { "name": "data_clearance", "value": "RESTRICTED" }], "authorizationVersion": 1 },
+      "action": "QUERY", "resource": "domain:retail_sales", "expectedEffect": "ALLOW",
+      "expectedReasonCodes": ["ALLOW_RBAC", "ALLOW_ABAC", "ALLOW_WITH_DATA_CONSTRAINTS"],
+      "expectedRowFilterField": null, "expectedRowFilterValues": [],
+      "expectedMaskType": "HASH", "expectedMaxRows": 10000, "expectedMaxCost": 1000000,
+      "expectedExportAllowed": true, "expectedShareAllowed": true
+    },
+    {
+      "id": "admin-export-allowed",
+      "subject": { "subjectId": "matrix-admin", "organizationId": "org-data-governance", "roles": ["DATA_ADMIN"], "attributes": [{ "name": "region", "value": "GLOBAL" }, { "name": "data_clearance", "value": "RESTRICTED" }], "authorizationVersion": 1 },
+      "action": "EXPORT", "resource": "domain:retail_sales", "expectedEffect": "ALLOW",
+      "expectedReasonCodes": ["ALLOW_RBAC", "ALLOW_ABAC", "ALLOW_WITH_DATA_CONSTRAINTS"],
+      "expectedRowFilterField": null, "expectedRowFilterValues": [],
+      "expectedMaskType": "HASH", "expectedMaxRows": 10000, "expectedMaxCost": 1000000,
+      "expectedExportAllowed": true, "expectedShareAllowed": true
+    },
+    {
+      "id": "admin-share-allowed",
+      "subject": { "subjectId": "matrix-admin", "organizationId": "org-data-governance", "roles": ["DATA_ADMIN"], "attributes": [{ "name": "region", "value": "GLOBAL" }, { "name": "data_clearance", "value": "RESTRICTED" }], "authorizationVersion": 1 },
+      "action": "SHARE", "resource": "domain:retail_sales", "expectedEffect": "ALLOW",
+      "expectedReasonCodes": ["ALLOW_RBAC", "ALLOW_ABAC", "ALLOW_WITH_DATA_CONSTRAINTS"],
+      "expectedRowFilterField": null, "expectedRowFilterValues": [],
+      "expectedMaskType": "HASH", "expectedMaxRows": 10000, "expectedMaxCost": 1000000,
+      "expectedExportAllowed": true, "expectedShareAllowed": true
+    },
+    {
+      "id": "admin-audit-governance",
+      "subject": { "subjectId": "matrix-admin", "organizationId": "org-data-governance", "roles": ["DATA_ADMIN"], "attributes": [{ "name": "region", "value": "GLOBAL" }, { "name": "data_clearance", "value": "RESTRICTED" }], "authorizationVersion": 1 },
+      "action": "AUDIT", "resource": "domain:governance", "expectedEffect": "ALLOW",
+      "expectedReasonCodes": ["ALLOW_RBAC", "ALLOW_ABAC", "ALLOW_WITH_DATA_CONSTRAINTS"],
+      "expectedRowFilterField": null, "expectedRowFilterValues": [],
+      "expectedMaskType": "HASH", "expectedMaxRows": 10000, "expectedMaxCost": 1000000,
+      "expectedExportAllowed": true, "expectedShareAllowed": true
+    },
+    {
+      "id": "unknown-role-default-deny",
+      "subject": { "subjectId": "matrix-unknown", "organizationId": "org-east-sales", "roles": ["UNREGISTERED_ROLE"], "attributes": [{ "name": "region", "value": "EAST" }, { "name": "data_clearance", "value": "RESTRICTED" }], "authorizationVersion": 1 },
+      "action": "QUERY", "resource": "domain:retail_sales", "expectedEffect": "DENY",
+      "expectedReasonCodes": ["DENY_RBAC_DEFAULT"]
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/physical-schema-snapshot.schema.json",
+  "title": "PhysicalSchemaSnapshot",
+  "type": "object",
+  "$defs": {
+    "SchemaColumn": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "jdbc_type": { "type": "integer" },
+        "type_name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ordinal_position": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "nullable": { "type": "boolean" },
+        "column_size": { "type": "integer", "minimum": 0 },
+        "decimal_digits": { "type": "integer", "minimum": 0 },
+        "comment": { "type": ["string", "null"], "maxLength": 512 },
+        "asset_fingerprint": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      },
+      "required": ["name", "jdbc_type", "type_name", "ordinal_position", "nullable", "column_size", "decimal_digits", "comment", "asset_fingerprint"],
+      "additionalProperties": false
+    },
+    "SchemaIndex": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "unique": { "type": "boolean" },
+        "columns": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 128 }, "minItems": 1, "maxItems": 64 },
+        "asset_fingerprint": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      },
+      "required": ["name", "unique", "columns", "asset_fingerprint"],
+      "additionalProperties": false
+    },
+    "SchemaTable": {
+      "type": "object",
+      "properties": {
+        "schema": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "type": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "comment": { "type": ["string", "null"], "maxLength": 512 },
+        "asset_fingerprint": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "columns": { "type": "array", "items": { "$ref": "#/$defs/SchemaColumn" }, "maxItems": 4096 },
+        "indexes": { "type": "array", "items": { "$ref": "#/$defs/SchemaIndex" }, "maxItems": 1024 }
+      },
+      "required": ["schema", "name", "type", "comment", "asset_fingerprint", "columns", "indexes"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "data_source_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "snapshot_fingerprint": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "captured_at": { "type": "string", "format": "date-time" },
+    "tables": { "type": "array", "items": { "$ref": "#/$defs/SchemaTable" }, "maxItems": 2048 }
+  },
+  "required": ["contract_version", "data_source_id", "snapshot_fingerprint", "captured_at", "tables"],
+  "additionalProperties": false
+}

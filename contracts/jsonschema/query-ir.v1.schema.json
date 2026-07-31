@@ -21,6 +21,60 @@
       },
       "required": ["field_id", "operator", "values"],
       "additionalProperties": false
+    },
+    "TimeRange": {
+      "type": "object",
+      "properties": {
+        "field_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "start": { "type": "string", "format": "date" },
+        "end": { "type": "string", "format": "date" },
+        "time_zone": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "granularity": {
+          "type": "string",
+          "enum": ["DAY", "WEEK", "MONTH", "QUARTER", "YEAR"]
+        }
+      },
+      "required": ["field_id", "start", "end", "time_zone", "granularity"],
+      "additionalProperties": false
+    },
+    "Comparison": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["PREVIOUS_PERIOD", "YEAR_OVER_YEAR"]
+        },
+        "offset": { "type": "integer", "minimum": 1, "maximum": 120 }
+      },
+      "required": ["type", "offset"],
+      "additionalProperties": false
+    },
+    "QuerySort": {
+      "type": "object",
+      "properties": {
+        "field_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "direction": { "type": "string", "enum": ["ASC", "DESC"] }
+      },
+      "required": ["field_id", "direction"],
+      "additionalProperties": false
+    },
+    "Ambiguity": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["METRIC", "DOMAIN", "SEMANTIC_VERSION"]
+        },
+        "candidate_ids": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "minItems": 2,
+          "maxItems": 16,
+          "uniqueItems": true
+        }
+      },
+      "required": ["type", "candidate_ids"],
+      "additionalProperties": false
     }
   },
   "properties": {
@@ -46,7 +100,31 @@
       "items": { "$ref": "#/$defs/QueryFilter" },
       "maxItems": 100
     },
-    "limit": { "type": "integer", "minimum": 1, "maximum": 10000 }
+    "limit": { "type": "integer", "minimum": 1, "maximum": 10000 },
+    "domain_ids": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+      "maxItems": 8,
+      "uniqueItems": true
+    },
+    "time_range": { "$ref": "#/$defs/TimeRange" },
+    "comparison": { "$ref": "#/$defs/Comparison" },
+    "sorts": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/QuerySort" },
+      "maxItems": 32
+    },
+    "top_n": { "type": "integer", "minimum": 1, "maximum": 1000 },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "clarification_state": {
+      "type": "string",
+      "enum": ["READY", "REQUIRED", "CONFIRMED"]
+    },
+    "ambiguities": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Ambiguity" },
+      "maxItems": 16
+    }
   },
   "required": [
     "contract_version",

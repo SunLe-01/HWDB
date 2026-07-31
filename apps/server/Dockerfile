@@ -10,6 +10,7 @@ COPY apps/query-proxy/pom.xml apps/query-proxy/pom.xml
 RUN chmod +x mvnw && ./mvnw -q -pl apps/server -am dependency:go-offline
 
 COPY libs/config-security/src libs/config-security/src
+COPY contracts/jsonschema contracts/jsonschema
 COPY contracts/java/src contracts/java/src
 COPY apps/server/src apps/server/src
 RUN ./mvnw -q -pl apps/server -am -DskipTests package

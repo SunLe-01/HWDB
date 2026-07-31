@@ -13,8 +13,18 @@ LLM_API_KEY: test-only-LlmKey-8wR2mN7q
 LLM_MODEL: test-model
 JWT_SIGNING_KEY: test-only-Jwt-4nR8xP2vM7kQ9sT6Aa
 SERVICE_SIGNING_KEY: test-only-Service-7mQ2xR9vK4nT8pW5
+LOCAL_IDENTITY_ENABLED: true
+IDENTITY_PROVIDER_MODE: LOCAL
+IDENTITY_EAST_ANALYST_PASSWORD: test-East-Analyst-7mQ2xR9v
+IDENTITY_SOUTH_MANAGER_PASSWORD: test-South-Manager-4nR8xP2v
+IDENTITY_DATA_ADMIN_PASSWORD: test-Data-Admin-9sT6Aa3k
 QUERY_PROXY_ENDPOINT: http://127.0.0.1:8081
 HUAWEIDB_ENV: test
+QUERY_DATASOURCE_ID: test-mysql
+
+spring:
+  flyway:
+    target: "3"
 
 logging:
   level:

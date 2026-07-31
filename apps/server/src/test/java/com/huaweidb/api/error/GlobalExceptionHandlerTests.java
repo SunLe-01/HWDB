@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.huaweidb.contracts.v1.ErrorCode;
 import com.huaweidb.requestcontext.RequestContextAccessor;
 import com.huaweidb.requestcontext.RequestContextWebFilter;
+import com.huaweidb.schema.SchemaAuthorizationException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import java.util.stream.Stream;
@@ -100,6 +101,14 @@ class GlobalExceptionHandlerTests {
                 .andExpect(jsonPath("$.detail").value("The request is not valid."));
     }
 
+    @Test
+    void mapsSchemaAuthorizationAtTheApiBoundary() throws Exception {
+        mockMvc.perform(get("/test/failure/schema-authorization"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error_code").value("AUTHORIZATION_DENIED"))
+                .andExpect(jsonPath("$.detail").value("The requested operation is not permitted."));
+    }
+
     @ParameterizedTest
     @MethodSource("errorStatuses")
     void mapsEveryPublishedErrorCodeToAnExplicitStatus(ErrorCode code, int expectedStatus) {
@@ -113,6 +122,9 @@ class GlobalExceptionHandlerTests {
                 Arguments.of(ErrorCode.SEMANTIC_AMBIGUITY, 422),
                 Arguments.of(ErrorCode.QUERY_IR_INVALID, 422),
                 Arguments.of(ErrorCode.SQL_POLICY_REJECTED, 403),
+                Arguments.of(ErrorCode.QUERY_CANCELLED, 409),
+                Arguments.of(ErrorCode.QUERY_STATE_CONFLICT, 409),
+                Arguments.of(ErrorCode.IDEMPOTENCY_CONFLICT, 409),
                 Arguments.of(ErrorCode.QUERY_TIMEOUT, 504),
                 Arguments.of(ErrorCode.DATASOURCE_ERROR, 502),
                 Arguments.of(ErrorCode.MODEL_ERROR, 502),
@@ -133,6 +145,11 @@ class GlobalExceptionHandlerTests {
         void unexpected() {
             throw new IllegalStateException(
                     "SELECT * FROM secrets WHERE password='secret'; jdbc:postgresql://internal");
+        }
+
+        @GetMapping("/test/failure/schema-authorization")
+        void schemaAuthorization() {
+            throw new SchemaAuthorizationException();
         }
 
         @PostMapping("/test/failure/validation")

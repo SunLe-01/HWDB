@@ -15,10 +15,13 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       show-details: never
+  metrics:
+    tags:
+      application: ${spring.application.name}
 
 huaweidb:
   query-proxy:
@@ -26,7 +29,24 @@ huaweidb:
     datasource-url: ${QUERY_DATASOURCE_URL}
     datasource-username: ${QUERY_DATASOURCE_USERNAME}
     datasource-password: ${QUERY_DATASOURCE_PASSWORD}
+    data-source-id: ${QUERY_DATASOURCE_ID:local-mysql-readonly}
+    default-engine-id: ${QUERY_PROXY_DEFAULT_ENGINE_ID:mysql-primary}
     service-signing-key: ${SERVICE_SIGNING_KEY}
+    trusted-service-identity: ${QUERY_PROXY_TRUSTED_SERVICE_IDENTITY:huaweidb-server}
+    accepted-policy-versions: ${QUERY_PROXY_ACCEPTED_POLICY_VERSIONS:local-v3}
+    allowed-tables: ${QUERY_PROXY_ALLOWED_TABLES:dbgpt_retail_analytics.customer_addresses,dbgpt_retail_analytics.customers,dbgpt_retail_analytics.inventory_balances,dbgpt_retail_analytics.order_returns,dbgpt_retail_analytics.payments,dbgpt_retail_analytics.product_categories,dbgpt_retail_analytics.product_price_history,dbgpt_retail_analytics.products,dbgpt_retail_analytics.regions,dbgpt_retail_analytics.return_items,dbgpt_retail_analytics.sales_order_items,dbgpt_retail_analytics.sales_orders,dbgpt_retail_analytics.shipment_events,dbgpt_retail_analytics.shipments,dbgpt_retail_analytics.suppliers,dbgpt_retail_analytics.warehouses}
+    allowed-functions: ${QUERY_PROXY_ALLOWED_FUNCTIONS:AVG,CAST,CONCAT,COUNT,DATE_FORMAT,NULLIF,QUARTER,RIGHT,SHA2,SUM,YEAR}
     connection-timeout: ${QUERY_DATASOURCE_CONNECTION_TIMEOUT:5s}
     query-timeout: ${QUERY_DATASOURCE_QUERY_TIMEOUT:30s}
+    signature-tolerance: ${QUERY_PROXY_SIGNATURE_TOLERANCE:60s}
+    maximum-request-lifetime: ${QUERY_PROXY_MAXIMUM_REQUEST_LIFETIME:60s}
+    cache-ttl: ${QUERY_PROXY_CACHE_TTL:30s}
     maximum-pool-size: ${QUERY_DATASOURCE_MAXIMUM_POOL_SIZE:4}
+    maximum-rows: ${QUERY_PROXY_MAXIMUM_ROWS:10000}
+    maximum-cost: ${QUERY_PROXY_MAXIMUM_COST:1000000}
+    queries-per-minute: ${QUERY_PROXY_QUERIES_PER_MINUTE:60}
+    maximum-concurrent-per-subject: ${QUERY_PROXY_MAX_CONCURRENT_PER_SUBJECT:2}
+    cache-maximum-size: ${QUERY_PROXY_CACHE_MAXIMUM_SIZE:1000}
+    queue-acquire-timeout: ${QUERY_PROXY_QUEUE_ACQUIRE_TIMEOUT:2s}
+    maximum-cost-per-minute: ${QUERY_PROXY_MAXIMUM_COST_PER_MINUTE:10000000}
+    engines: []

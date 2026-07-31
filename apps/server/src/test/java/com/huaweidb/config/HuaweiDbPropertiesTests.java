@@ -70,6 +70,65 @@ class HuaweiDbPropertiesTests {
     }
 
     @Test
+    void acceptsInternalHttpModelEndpointOnlyOutsideStaging() {
+        contextRunner
+                .withPropertyValues("huaweidb.llm.base-url=http://model-stub:8082/v1")
+                .run(context -> assertThat(context).hasNotFailed());
+
+        contextRunner
+                .withPropertyValues(
+                        "spring.profiles.active=staging",
+                        "huaweidb.environment=staging",
+                        "huaweidb.metadata-database.url=jdbc:postgresql://db/metadata",
+                        "huaweidb.audit-database.url=jdbc:postgresql://db/audit",
+                        "huaweidb.redis.url=rediss://redis:6379/0",
+                        "huaweidb.llm.base-url=http://model-stub:8082/v1",
+                        "huaweidb.query-proxy.endpoint=https://query-proxy:8081",
+                        "huaweidb.identity.local-login-enabled=false",
+                        "debug=false")
+                .run(context -> assertThat(context).hasFailed());
+    }
+
+    @Test
+    void acceptsExplicitOidcModeAndRejectsUnboundedTokenLifetime() {
+        contextRunner
+                .withPropertyValues(
+                        "huaweidb.identity.provider-mode=oidc",
+                        "huaweidb.identity.local-login-enabled=false",
+                        "huaweidb.identity.oidc.issuer-uri=https://iam.test.invalid",
+                        "huaweidb.identity.oidc.jwk-set-uri=https://iam.test.invalid/jwks",
+                        "huaweidb.identity.oidc.audience=huaweidb-api")
+                .run(context -> assertThat(context).hasNotFailed());
+
+        contextRunner
+                .withPropertyValues(
+                        "huaweidb.identity.provider-mode=oidc",
+                        "huaweidb.identity.local-login-enabled=false",
+                        "huaweidb.identity.oidc.maximum-token-lifetime=2h")
+                .run(context -> assertThat(context).hasFailed());
+    }
+
+    @Test
+    void requiresAnUnexpiredDeadlineForDualMode() {
+        contextRunner
+                .withPropertyValues(
+                        "huaweidb.identity.provider-mode=dual",
+                        "huaweidb.identity.local-login-enabled=false",
+                        "huaweidb.identity.dual-mode-deadline=2099-01-01T00:00:00Z",
+                        "huaweidb.identity.oidc.issuer-uri=https://iam.test.invalid",
+                        "huaweidb.identity.oidc.jwk-set-uri=https://iam.test.invalid/jwks",
+                        "huaweidb.identity.oidc.audience=huaweidb-api")
+                .run(context -> assertThat(context).hasNotFailed());
+
+        contextRunner
+                .withPropertyValues(
+                        "huaweidb.identity.provider-mode=dual",
+                        "huaweidb.identity.local-login-enabled=false",
+                        "huaweidb.identity.dual-mode-deadline=2000-01-01T00:00:00Z")
+                .run(context -> assertThat(context).hasFailed());
+    }
+
+    @Test
     void serializesConfigurationWithoutSecrets() {
         contextRunner.run(
                 context -> {
@@ -108,9 +167,39 @@ class HuaweiDbPropertiesTests {
             "huaweidb.llm.read-timeout=30s",
             "huaweidb.security.jwt-signing-key=test-only-Jwt-4nR8xP2vM7kQ9sT6Aa",
             "huaweidb.security.service-signing-key=test-only-Service-7mQ2xR9vK4nT8pW5",
+            "huaweidb.security.jwt-issuer=huaweidb-test",
+            "huaweidb.security.jwt-audience=huaweidb-api-test",
+            "huaweidb.security.access-token-ttl=15m",
+            "huaweidb.security.refresh-token-ttl=7d",
+            "huaweidb.security.clock-skew=30s",
+            "huaweidb.identity.provider-mode=local",
+            "huaweidb.identity.local-login-enabled=true",
+            "huaweidb.identity.east-analyst-password=test-East-Analyst-7mQ2xR9v",
+            "huaweidb.identity.south-manager-password=test-South-Manager-4nR8xP2v",
+            "huaweidb.identity.data-admin-password=test-Data-Admin-9sT6Aa3k",
+            "huaweidb.identity.oidc.issuer-uri=https://disabled.invalid",
+            "huaweidb.identity.oidc.jwk-set-uri=https://disabled.invalid/jwks",
+            "huaweidb.identity.oidc.audience=disabled",
+            "huaweidb.identity.oidc.subject-prefix=oidc-",
+            "huaweidb.identity.oidc.subject-claim=sub",
+            "huaweidb.identity.oidc.organization-claim=organization_id",
+            "huaweidb.identity.oidc.roles-claim=roles",
+            "huaweidb.identity.oidc.authorization-version-claim=authorization_version",
+            "huaweidb.identity.oidc.token-version-claim=token_version",
+            "huaweidb.identity.oidc.role-mappings.disabled=DISABLED",
+            "huaweidb.identity.oidc.attribute-claim-mappings.region=region",
+            "huaweidb.identity.oidc.maximum-token-lifetime=15m",
+            "huaweidb.identity.oidc.accepted-token-types=at+jwt,JWT",
+            "huaweidb.policy.active-set-code=local-default",
+            "huaweidb.policy.cache-maximum-size=1000",
+            "huaweidb.policy.cache-ttl=5m",
             "huaweidb.query-proxy.endpoint=http://127.0.0.1:8081",
+            "huaweidb.query-proxy.service-identity=huaweidb-server",
+            "huaweidb.query-proxy.default-engine-id=mysql-primary",
+            "huaweidb.query-proxy.domain-engine-routes.retail_sales=mysql-primary",
             "huaweidb.query-proxy.connect-timeout=2s",
-            "huaweidb.query-proxy.read-timeout=30s"
+            "huaweidb.query-proxy.read-timeout=30s",
+            "huaweidb.query-proxy.request-ttl=60s"
         };
     }
 

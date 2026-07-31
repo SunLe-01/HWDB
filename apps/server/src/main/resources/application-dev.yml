@@ -1,5 +1,9 @@
 debug: false
 
+huaweidb:
+  identity:
+    local-login-enabled: true
+
 logging:
   level:
     root: INFO

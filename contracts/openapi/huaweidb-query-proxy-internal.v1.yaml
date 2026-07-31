@@ -1,0 +1,180 @@
+openapi: 3.1.0
+info:
+  title: HuaweiDB Query Proxy Internal API
+  version: 1.0.0
+  description: Service-authenticated execution boundary for AST-approved analytical queries. Engine routing, authorization scope, and cost estimates are signed and revalidated by the proxy.
+servers:
+  - url: http://127.0.0.1:8081
+paths:
+  /internal/v1/queries/execute:
+    post:
+      operationId: executeApprovedQuery
+      summary: Revalidate and execute one approved read-only query.
+      security:
+        - serviceHmac: []
+      parameters:
+        - name: X-HuaweiDB-Service-Identity
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: X-HuaweiDB-Timestamp
+          in: header
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: X-HuaweiDB-Signature
+          in: header
+          required: true
+          description: Lower-case HMAC-SHA256 over service identity, timestamp, and exact request bytes.
+          schema:
+            type: string
+            pattern: "^[0-9a-f]{64}$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../jsonschema/execute-approved-query.v1.schema.json"
+      responses:
+        "200":
+          description: Sanitized typed result and execution summary.
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+            X-Trace-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "../jsonschema/approved-query-result.v1.schema.json"
+        "400":
+          $ref: "#/components/responses/ProxyProblem"
+        "401":
+          $ref: "#/components/responses/ProxyProblem"
+        "403":
+          $ref: "#/components/responses/ProxyProblem"
+        "409":
+          $ref: "#/components/responses/ProxyProblem"
+        "422":
+          $ref: "#/components/responses/ProxyProblem"
+        "429":
+          $ref: "#/components/responses/ProxyProblem"
+        "502":
+          $ref: "#/components/responses/ProxyProblem"
+        "504":
+          $ref: "#/components/responses/ProxyProblem"
+  /internal/v1/queries/cancel:
+    post:
+      operationId: cancelApprovedQuery
+      summary: Idempotently cancel a currently running approved query.
+      security:
+        - serviceHmac: []
+      parameters:
+        - name: X-HuaweiDB-Service-Identity
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: X-HuaweiDB-Timestamp
+          in: header
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: X-HuaweiDB-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: "^[0-9a-f]{64}$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../jsonschema/query-cancellation-request.v1.schema.json"
+      responses:
+        "204":
+          description: The statement was cancelled or had already completed.
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+            X-Trace-ID:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/ProxyProblem"
+        "401":
+          $ref: "#/components/responses/ProxyProblem"
+        "502":
+          $ref: "#/components/responses/ProxyProblem"
+  /internal/v1/schema/inspect:
+    post:
+      operationId: inspectAllowlistedPhysicalSchema
+      summary: Return a fingerprinted metadata snapshot for allowlisted MySQL objects.
+      security:
+        - serviceHmac: []
+      parameters:
+        - name: X-HuaweiDB-Service-Identity
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: X-HuaweiDB-Timestamp
+          in: header
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: X-HuaweiDB-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: "^[0-9a-f]{64}$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../jsonschema/schema-inspection-request.v1.schema.json"
+      responses:
+        "200":
+          description: Immutable allowlisted physical schema snapshot.
+          content:
+            application/json:
+              schema:
+                $ref: "../jsonschema/physical-schema-snapshot.v1.schema.json"
+        "400":
+          $ref: "#/components/responses/ProxyProblem"
+        "401":
+          $ref: "#/components/responses/ProxyProblem"
+        "403":
+          $ref: "#/components/responses/ProxyProblem"
+        "502":
+          $ref: "#/components/responses/ProxyProblem"
+components:
+  securitySchemes:
+    serviceHmac:
+      type: apiKey
+      in: header
+      name: X-HuaweiDB-Signature
+      description: HMAC signature paired with the service identity and timestamp headers.
+  responses:
+    ProxyProblem:
+      description: Stable sanitized failure; SQL, parameters, credentials, and database details are omitted.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "../jsonschema/problem-detail.v1.schema.json"

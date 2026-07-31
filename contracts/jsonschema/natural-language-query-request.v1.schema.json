@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/natural-language-query-request.schema.json",
+  "title": "NaturalLanguageQueryRequest",
+  "type": "object",
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "query_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "semantic_model_version": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "question": { "type": "string", "minLength": 1, "maxLength": 2000 }
+  },
+  "required": ["contract_version", "query_id", "semantic_model_version", "question"],
+  "additionalProperties": false
+}

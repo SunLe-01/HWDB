@@ -1,6 +1,26 @@
 {
   "contract_version": "1.0",
   "contracts": {
+    "approved-query-result.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "request_id",
+        "query_id",
+        "generated_at",
+        "result",
+        "summary",
+        "cache_hit"
+      ],
+      "required": [
+        "contract_version",
+        "request_id",
+        "query_id",
+        "generated_at",
+        "result",
+        "summary",
+        "cache_hit"
+      ]
+    },
     "audit-event.v1.schema.json": {
       "properties": [
         "contract_version",
@@ -29,6 +49,131 @@
         "attributes"
       ]
     },
+    "audit-event-page.v1.schema.json": {
+      "properties": ["contract_version", "events", "next_cursor"],
+      "required": ["contract_version", "events", "next_cursor"]
+    },
+    "clarification-request.v1.schema.json": {
+      "properties": ["contract_version", "query_id", "reason_codes", "questions"],
+      "required": ["contract_version", "query_id", "reason_codes", "questions"]
+    },
+    "enterprise-identity-revocation-request.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "external_subject_id",
+        "token_id",
+        "token_expires_at",
+        "minimum_token_version"
+      ],
+      "required": [
+        "contract_version",
+        "external_subject_id",
+        "token_id",
+        "token_expires_at",
+        "minimum_token_version"
+      ]
+    },
+    "execute-approved-query.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "request_id",
+        "trace_id",
+        "query_id",
+        "service_identity",
+        "subject_id",
+        "authorization_scope_hash",
+        "domain_id",
+        "engine_id",
+        "semantic_model_version",
+        "policy_version",
+        "ir_hash",
+        "ast_hash",
+        "sql",
+        "parameters",
+        "referenced_tables",
+        "referenced_columns",
+        "allowed_functions",
+        "masked_output_ids",
+        "timeout_ms",
+        "max_rows",
+        "max_cost",
+        "estimated_cost",
+        "issued_at",
+        "expires_at"
+      ],
+      "required": [
+        "contract_version",
+        "request_id",
+        "trace_id",
+        "query_id",
+        "service_identity",
+        "subject_id",
+        "authorization_scope_hash",
+        "domain_id",
+        "engine_id",
+        "semantic_model_version",
+        "policy_version",
+        "ir_hash",
+        "ast_hash",
+        "sql",
+        "parameters",
+        "referenced_tables",
+        "referenced_columns",
+        "allowed_functions",
+        "masked_output_ids",
+        "timeout_ms",
+        "max_rows",
+        "max_cost",
+        "estimated_cost",
+        "issued_at",
+        "expires_at"
+      ]
+    },
+    "login-request.v1.schema.json": {
+      "properties": ["contract_version", "username", "password"],
+      "required": ["contract_version", "username", "password"]
+    },
+    "logout-request.v1.schema.json": {
+      "properties": ["contract_version", "refresh_token"],
+      "required": ["contract_version", "refresh_token"]
+    },
+    "natural-language-query-request.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "query_id",
+        "semantic_model_version",
+        "question"
+      ],
+      "required": [
+        "contract_version",
+        "query_id",
+        "semantic_model_version",
+        "question"
+      ]
+    },
+    "physical-schema-snapshot.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "data_source_id",
+        "snapshot_fingerprint",
+        "captured_at",
+        "tables"
+      ],
+      "required": [
+        "contract_version",
+        "data_source_id",
+        "snapshot_fingerprint",
+        "captured_at",
+        "tables"
+      ]
+    },
+    "policy-evaluation-request.v1.schema.json": {
+      "properties": ["contract_version", "action", "resource"],
+      "required": ["contract_version", "action", "resource"],
+      "enums": {
+        "action": ["QUERY", "EXPORT", "SHARE", "AUDIT"]
+      }
+    },
     "policy-decision.v1.schema.json": {
       "properties": [
         "contract_version",
@@ -37,7 +182,8 @@
         "subject_id",
         "policy_version",
         "reason_codes",
-        "obligations"
+        "obligations",
+        "data_constraints"
       ],
       "required": [
         "contract_version",
@@ -90,6 +236,33 @@
         ]
       }
     },
+    "query-cancellation-request.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "request_id",
+        "trace_id",
+        "target_request_id",
+        "query_id",
+        "service_identity",
+        "issued_at",
+        "expires_at"
+      ],
+      "required": [
+        "contract_version",
+        "request_id",
+        "trace_id",
+        "target_request_id",
+        "query_id",
+        "service_identity",
+        "issued_at",
+        "expires_at"
+      ],
+      "enums": {}
+    },
+    "query-clarification-answer.v1.schema.json": {
+      "properties": ["contract_version", "idempotency_key", "answers"],
+      "required": ["contract_version", "idempotency_key", "answers"]
+    },
     "query-ir.v1.schema.json": {
       "properties": [
         "contract_version",
@@ -99,7 +272,15 @@
         "metric_ids",
         "dimension_ids",
         "filters",
-        "limit"
+        "limit",
+        "domain_ids",
+        "time_range",
+        "comparison",
+        "sorts",
+        "top_n",
+        "confidence",
+        "clarification_state",
+        "ambiguities"
       ],
       "required": [
         "contract_version",
@@ -111,6 +292,51 @@
         "filters",
         "limit"
       ]
+    },
+    "query-ir-generation-result.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "query_id",
+        "provider",
+        "model",
+        "prompt_version",
+        "retrieval_version",
+        "generated_at",
+        "validation",
+        "usage"
+      ],
+      "required": [
+        "contract_version",
+        "query_id",
+        "provider",
+        "model",
+        "prompt_version",
+        "retrieval_version",
+        "generated_at",
+        "validation",
+        "usage"
+      ]
+    },
+    "query-validation-result.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "status",
+        "normalized_ir",
+        "ir_hash",
+        "clarification",
+        "reason_codes",
+        "semantic_model_version",
+        "policy_version"
+      ],
+      "required": [
+        "contract_version",
+        "status",
+        "reason_codes",
+        "semantic_model_version"
+      ],
+      "enums": {
+        "status": ["VALID", "CLARIFICATION_REQUIRED", "REJECTED"]
+      }
     },
     "query-result.v1.schema.json": {
       "properties": [
@@ -134,6 +360,99 @@
       "enums": {
         "presentation": ["TABLE", "TEXT", "BAR", "LINE", "PIE", "KPI"]
       }
+    },
+    "query-session-list.v1.schema.json": {
+      "properties": ["contract_version", "sessions"],
+      "required": ["contract_version", "sessions"]
+    },
+    "query-session.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "query_id",
+        "conversation_id",
+        "semantic_model_version",
+        "question",
+        "state",
+        "sequence",
+        "created_at",
+        "updated_at",
+        "validation",
+        "execution",
+        "result_metadata",
+        "failure"
+      ],
+      "required": [
+        "contract_version",
+        "query_id",
+        "conversation_id",
+        "semantic_model_version",
+        "question",
+        "state",
+        "sequence",
+        "created_at",
+        "updated_at",
+        "validation",
+        "execution",
+        "result_metadata",
+        "failure"
+      ],
+      "enums": {
+        "state": [
+          "SUBMITTED",
+          "GENERATING_IR",
+          "CLARIFICATION_REQUIRED",
+          "REJECTED",
+          "COMPILING",
+          "APPLYING_POLICY",
+          "EXECUTING",
+          "COMPLETED",
+          "CANCELLED",
+          "FAILED"
+        ]
+      }
+    },
+    "query-stream-event.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "query_id",
+        "sequence",
+        "event_type",
+        "state",
+        "occurred_at",
+        "snapshot"
+      ],
+      "required": [
+        "contract_version",
+        "query_id",
+        "sequence",
+        "event_type",
+        "state",
+        "occurred_at",
+        "snapshot"
+      ],
+      "enums": {
+        "event_type": ["STATE_CHANGED", "TERMINAL"]
+      }
+    },
+    "query-submission-request.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "idempotency_key",
+        "conversation_id",
+        "semantic_model_version",
+        "question"
+      ],
+      "required": [
+        "contract_version",
+        "idempotency_key",
+        "conversation_id",
+        "semantic_model_version",
+        "question"
+      ]
+    },
+    "refresh-token-request.v1.schema.json": {
+      "properties": ["contract_version", "refresh_token"],
+      "required": ["contract_version", "refresh_token"]
     },
     "request-context.v1.schema.json": {
       "properties": [
@@ -164,6 +483,82 @@
         ]
       }
     },
+    "schema-inspection-request.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "request_id",
+        "trace_id",
+        "service_identity",
+        "data_source_id",
+        "issued_at",
+        "expires_at"
+      ],
+      "required": [
+        "contract_version",
+        "request_id",
+        "trace_id",
+        "service_identity",
+        "data_source_id",
+        "issued_at",
+        "expires_at"
+      ]
+    },
+    "schema-synchronization-response.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "data_source_id",
+        "snapshot_fingerprint",
+        "semantic_model_version",
+        "status",
+        "table_count",
+        "column_count",
+        "synchronized_at"
+      ],
+      "required": [
+        "contract_version",
+        "data_source_id",
+        "snapshot_fingerprint",
+        "semantic_model_version",
+        "status",
+        "table_count",
+        "column_count",
+        "synchronized_at"
+      ],
+      "enums": {
+        "status": ["UPDATED", "UNCHANGED"]
+      }
+    },
+    "semantic-catalog.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "semantic_model_version",
+        "semantic_version",
+        "status",
+        "domains",
+        "datasets",
+        "metrics",
+        "dimensions",
+        "enum_sets",
+        "terms",
+        "joins"
+      ],
+      "required": [
+        "contract_version",
+        "semantic_model_version",
+        "semantic_version",
+        "status",
+        "domains",
+        "datasets",
+        "metrics",
+        "dimensions",
+        "enum_sets",
+        "terms",
+        "joins"
+      ],
+      "enums": {
+        "status": ["DRAFT", "PUBLISHED", "RETIRED"]
+      }
+    },
     "status-response.v1.schema.json": {
       "properties": ["contract_version", "service", "status", "version", "request_id"],
       "required": ["contract_version", "service", "status", "version", "request_id"]
@@ -175,7 +570,8 @@
         "subject_type",
         "organization_id",
         "roles",
-        "attributes"
+        "attributes",
+        "authorization_version"
       ],
       "required": [
         "contract_version",
@@ -187,6 +583,27 @@
       ],
       "enums": {
         "subject_type": ["USER", "SERVICE", "SYSTEM"]
+      }
+    },
+    "token-response.v1.schema.json": {
+      "properties": [
+        "contract_version",
+        "token_type",
+        "access_token",
+        "expires_in",
+        "refresh_token",
+        "refresh_expires_in"
+      ],
+      "required": [
+        "contract_version",
+        "token_type",
+        "access_token",
+        "expires_in",
+        "refresh_token",
+        "refresh_expires_in"
+      ],
+      "enums": {
+        "token_type": ["Bearer"]
       }
     }
   }

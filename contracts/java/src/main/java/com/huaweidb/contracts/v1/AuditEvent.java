@@ -32,8 +32,14 @@ public record AuditEvent(
     public enum EventType {
         AUTHENTICATION,
         AUTHORIZATION,
+        SCHEMA_RETRIEVAL,
+        MODEL_INVOCATION,
+        QUERY_IR_VALIDATION,
         QUERY_PLANNING,
+        SQL_POLICY,
         QUERY_EXECUTION,
+        QUERY_ORCHESTRATION,
+        RESULT_ACCESS,
         EXPORT
     }
 

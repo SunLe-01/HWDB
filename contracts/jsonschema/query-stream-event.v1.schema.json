@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/query-stream-event.schema.json",
+  "title": "QueryStreamEvent",
+  "type": "object",
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "query_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "sequence": { "type": "integer", "minimum": 1 },
+    "event_type": { "enum": ["STATE_CHANGED", "TERMINAL"] },
+    "state": { "$ref": "query-session.v1.schema.json#/properties/state" },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "snapshot": { "$ref": "query-session.v1.schema.json" }
+  },
+  "required": ["contract_version", "query_id", "sequence", "event_type", "state", "occurred_at", "snapshot"],
+  "additionalProperties": false
+}

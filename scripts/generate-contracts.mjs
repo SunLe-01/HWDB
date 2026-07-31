@@ -16,6 +16,7 @@ for (const fileName of fileNames) {
   sections.push(
     await compile(schema, schema.title, {
       bannerComment: "",
+      cwd: schemaRoot,
       unknownAny: false,
     }),
   );

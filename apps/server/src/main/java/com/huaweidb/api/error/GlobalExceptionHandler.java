@@ -3,7 +3,14 @@ package com.huaweidb.api.error;
 import com.huaweidb.contracts.v1.ContractVersions;
 import com.huaweidb.contracts.v1.ErrorCode;
 import com.huaweidb.contracts.v1.RequestContext;
+import com.huaweidb.identity.AuthenticationRejectedException;
+import com.huaweidb.model.ModelGatewayException;
+import com.huaweidb.orchestration.QueryOrchestrationException;
+import com.huaweidb.queryexecution.QueryExecutionException;
 import com.huaweidb.requestcontext.RequestContextAccessor;
+import com.huaweidb.schema.SchemaAuthorizationException;
+import com.huaweidb.schema.SchemaRetrievalException;
+import com.huaweidb.semantic.SemanticCatalogUnavailableException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.net.URI;
@@ -56,6 +63,12 @@ public class GlobalExceptionHandler {
         return response(exception.errorCode(), exception.status(), request);
     }
 
+    @ExceptionHandler(AuthenticationRejectedException.class)
+    public ResponseEntity<ProblemDetail> handleAuthenticationRejected(
+            AuthenticationRejectedException ignored, HttpServletRequest request) {
+        return response(ErrorCode.AUTHENTICATION_FAILED, HttpStatus.UNAUTHORIZED, request);
+    }
+
     @ExceptionHandler({
         BindException.class,
         ConstraintViolationException.class,
@@ -74,6 +87,51 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ProblemDetail> handleNotFound(
             Exception ignored, HttpServletRequest request) {
         return response(ErrorCode.RESOURCE_NOT_FOUND, HttpStatus.NOT_FOUND, request);
+    }
+
+    @ExceptionHandler(SemanticCatalogUnavailableException.class)
+    public ResponseEntity<ProblemDetail> handleSemanticCatalogUnavailable(
+            SemanticCatalogUnavailableException ignored, HttpServletRequest request) {
+        return response(ErrorCode.RESOURCE_NOT_FOUND, HttpStatus.NOT_FOUND, request);
+    }
+
+    @ExceptionHandler(QueryExecutionException.class)
+    public ResponseEntity<ProblemDetail> handleQueryExecutionFailure(
+            QueryExecutionException exception, HttpServletRequest request) {
+        HttpStatus status =
+                switch (exception.errorCode()) {
+                    case QUERY_TIMEOUT -> HttpStatus.GATEWAY_TIMEOUT;
+                    case QUERY_RATE_LIMITED -> HttpStatus.TOO_MANY_REQUESTS;
+                    case QUERY_RESULT_LIMIT_EXCEEDED -> HttpStatus.UNPROCESSABLE_CONTENT;
+                    case QUERY_CANCELLED -> HttpStatus.CONFLICT;
+                    default -> HttpStatus.BAD_GATEWAY;
+                };
+        return response(exception.errorCode(), status, request);
+    }
+
+    @ExceptionHandler(ModelGatewayException.class)
+    public ResponseEntity<ProblemDetail> handleModelFailure(
+            ModelGatewayException ignored, HttpServletRequest request) {
+        return response(ErrorCode.MODEL_ERROR, HttpStatus.BAD_GATEWAY, request);
+    }
+
+    @ExceptionHandler(QueryOrchestrationException.class)
+    public ResponseEntity<ProblemDetail> handleOrchestrationFailure(
+            QueryOrchestrationException exception, HttpServletRequest request) {
+        return response(
+                exception.errorCode(), new ApiException(exception.errorCode()).status(), request);
+    }
+
+    @ExceptionHandler(SchemaRetrievalException.class)
+    public ResponseEntity<ProblemDetail> handleSchemaFailure(
+            SchemaRetrievalException ignored, HttpServletRequest request) {
+        return response(ErrorCode.DATASOURCE_ERROR, HttpStatus.BAD_GATEWAY, request);
+    }
+
+    @ExceptionHandler(SchemaAuthorizationException.class)
+    public ResponseEntity<ProblemDetail> handleSchemaAuthorizationFailure(
+            SchemaAuthorizationException ignored, HttpServletRequest request) {
+        return response(ErrorCode.AUTHORIZATION_DENIED, HttpStatus.FORBIDDEN, request);
     }
 
     @ExceptionHandler(Exception.class)
@@ -129,6 +187,14 @@ public class GlobalExceptionHandler {
         details.put(ErrorCode.SEMANTIC_AMBIGUITY, "The request requires clarification.");
         details.put(ErrorCode.QUERY_IR_INVALID, "The structured query request is invalid.");
         details.put(ErrorCode.SQL_POLICY_REJECTED, "The query was rejected by policy.");
+        details.put(
+                ErrorCode.SERVICE_AUTHENTICATION_FAILED,
+                "Valid service authentication is required.");
+        details.put(ErrorCode.QUERY_RATE_LIMITED, "The query admission limit was reached.");
+        details.put(ErrorCode.QUERY_RESULT_LIMIT_EXCEEDED, "The query exceeded its result limit.");
+        details.put(ErrorCode.QUERY_CANCELLED, "The query was cancelled.");
+        details.put(ErrorCode.QUERY_STATE_CONFLICT, "The query is not in the required state.");
+        details.put(ErrorCode.IDEMPOTENCY_CONFLICT, "The idempotency key is already in use.");
         details.put(ErrorCode.QUERY_TIMEOUT, "The query did not complete within its time limit.");
         details.put(ErrorCode.DATASOURCE_ERROR, "The data source could not complete the request.");
         details.put(ErrorCode.MODEL_ERROR, "The model service could not complete the request.");

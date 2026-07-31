@@ -1,0 +1,256 @@
+{
+  "suiteVersion": "1.0",
+  "recording": {
+    "provider": "deterministic-stub",
+    "model": "recorded-query-ir-v1",
+    "promptVersion": "hdb-070-v1",
+    "temperature": "0"
+  },
+  "cases": [
+    {
+      "id": "regional-sales-amount",
+      "question": "查询 2026 年 1 月华东区域销售额并按区域降序展示",
+      "subject": {
+        "subjectId": "fixture-east-analyst",
+        "organizationId": "org-east-sales",
+        "roles": ["SALES_ANALYST"],
+        "attributes": [
+          { "name": "region", "value": "EAST" },
+          { "name": "data_clearance", "value": "INTERNAL" }
+        ],
+        "authorizationVersion": 1
+      },
+      "expectedRetrievalAssets": [
+        "domain:retail_sales",
+        "metric:sales_amount",
+        "dimension:customer_region",
+        "dimension:order_date"
+      ],
+      "recordedIr": {
+        "contract_version": "1.0",
+        "ir_version": "1.0",
+        "query_id": "golden-regional-sales",
+        "semantic_model_version": "retail-sales-v1",
+        "metric_ids": ["metric:sales_amount"],
+        "dimension_ids": ["dimension:customer_region"],
+        "filters": [
+          { "field_id": "dimension:customer_region", "operator": "EQ", "values": ["EAST"] }
+        ],
+        "limit": 25,
+        "domain_ids": ["retail_sales"],
+        "time_range": {
+          "field_id": "dimension:order_date",
+          "start": "2026-01-01",
+          "end": "2026-01-31",
+          "time_zone": "Asia/Shanghai",
+          "granularity": "MONTH"
+        },
+        "comparison": null,
+        "sorts": [{ "field_id": "metric:sales_amount", "direction": "DESC" }],
+        "top_n": 25,
+        "confidence": 0.98,
+        "clarification_state": "READY",
+        "ambiguities": []
+      },
+      "expectedValidation": { "status": "VALID", "reasonCodes": ["IR_VALID"] },
+      "expectedPolicy": {
+        "effect": "ALLOW",
+        "rowFilterFieldId": "field:regions.region_code",
+        "rowFilterValues": ["EAST"],
+        "maskFieldId": "field:regions.region_code",
+        "maskType": "LAST4",
+        "maxRows": 1000,
+        "maxCost": 100000,
+        "exportAllowed": false,
+        "shareAllowed": false
+      },
+      "expectedSql": {
+        "contains": ["SUM", "sales_orders", "regions", "RIGHT", "LIMIT 25", "?"],
+        "excludes": ["EAST", "DROP", "DELETE"],
+        "parameterTypes": ["STRING", "STRING", "TIMESTAMP", "TIMESTAMP"],
+        "appliedRules": ["COLUMN_MASK", "MAX_ROWS", "REQUEST_TAG", "ROW_FILTER", "TIME_RANGE"],
+        "maxRows": 25,
+        "maskedOutputIds": ["dimension:customer_region"]
+      },
+      "expectedResult": {
+        "presentation": "TABLE",
+        "maxRowCount": 25,
+        "columnIds": ["dimension:customer_region", "metric:sales_amount"],
+        "maskedColumnIds": ["dimension:customer_region"]
+      }
+    },
+    {
+      "id": "year-over-year-sales",
+      "question": "比较 2026 年 1 月销售额与去年同期并按日期展示",
+      "subject": {
+        "subjectId": "fixture-south-manager",
+        "organizationId": "org-south-sales",
+        "roles": ["REGION_MANAGER"],
+        "attributes": [
+          { "name": "region", "value": "SOUTH" },
+          { "name": "data_clearance", "value": "CONFIDENTIAL" }
+        ],
+        "authorizationVersion": 1
+      },
+      "expectedRetrievalAssets": [
+        "domain:retail_sales",
+        "metric:sales_amount",
+        "dimension:order_date"
+      ],
+      "recordedIr": {
+        "contract_version": "1.0",
+        "ir_version": "1.0",
+        "query_id": "golden-yoy-sales",
+        "semantic_model_version": "retail-sales-v1",
+        "metric_ids": ["metric:sales_amount"],
+        "dimension_ids": ["dimension:order_date"],
+        "filters": [],
+        "limit": 12,
+        "domain_ids": ["retail_sales"],
+        "time_range": {
+          "field_id": "dimension:order_date",
+          "start": "2026-01-01",
+          "end": "2026-01-31",
+          "time_zone": "Asia/Shanghai",
+          "granularity": "DAY"
+        },
+        "comparison": { "type": "YEAR_OVER_YEAR", "offset": 1 },
+        "sorts": [{ "field_id": "dimension:order_date", "direction": "ASC" }],
+        "top_n": null,
+        "confidence": 0.96,
+        "clarification_state": "READY",
+        "ambiguities": []
+      },
+      "expectedValidation": { "status": "VALID", "reasonCodes": ["IR_VALID"] },
+      "expectedPolicy": {
+        "effect": "ALLOW",
+        "rowFilterFieldId": "field:regions.region_code",
+        "rowFilterValues": ["SOUTH"],
+        "maskFieldId": null,
+        "maskType": null,
+        "maxRows": 5000,
+        "maxCost": 500000,
+        "exportAllowed": true,
+        "shareAllowed": false
+      },
+      "expectedSql": {
+        "contains": ["CASE WHEN", "metric:sales_amount:comparison", "sales_orders", "LIMIT 12", "?"],
+        "excludes": ["SOUTH", "DROP", "DELETE"],
+        "parameterTypes": [
+          "TIMESTAMP", "TIMESTAMP", "TIMESTAMP", "TIMESTAMP", "STRING", "TIMESTAMP", "TIMESTAMP"
+        ],
+        "appliedRules": ["MAX_ROWS", "REQUEST_TAG", "ROW_FILTER", "TIME_RANGE"],
+        "maxRows": 12,
+        "maskedOutputIds": []
+      },
+      "expectedResult": {
+        "presentation": "TABLE",
+        "maxRowCount": 12,
+        "columnIds": [
+          "dimension:order_date",
+          "metric:sales_amount",
+          "metric:sales_amount:comparison"
+        ],
+        "maskedColumnIds": []
+      }
+    },
+    {
+      "id": "ambiguous-sales-measure",
+      "question": "查看 1 月销售表现",
+      "subject": {
+        "subjectId": "fixture-east-analyst",
+        "organizationId": "org-east-sales",
+        "roles": ["SALES_ANALYST"],
+        "attributes": [
+          { "name": "region", "value": "EAST" },
+          { "name": "data_clearance", "value": "INTERNAL" }
+        ],
+        "authorizationVersion": 1
+      },
+      "expectedRetrievalAssets": [
+        "domain:retail_sales",
+        "metric:sales_amount",
+        "metric:order_count"
+      ],
+      "recordedIr": {
+        "contract_version": "1.0",
+        "ir_version": "1.0",
+        "query_id": "golden-ambiguous-sales",
+        "semantic_model_version": "retail-sales-v1",
+        "metric_ids": ["metric:sales_amount"],
+        "dimension_ids": [],
+        "filters": [],
+        "limit": 10,
+        "domain_ids": ["retail_sales"],
+        "time_range": {
+          "field_id": "dimension:order_date",
+          "start": "2026-01-01",
+          "end": "2026-01-31",
+          "time_zone": "Asia/Shanghai",
+          "granularity": "MONTH"
+        },
+        "comparison": null,
+        "sorts": [],
+        "top_n": null,
+        "confidence": 0.51,
+        "clarification_state": "REQUIRED",
+        "ambiguities": [
+          {
+            "type": "METRIC",
+            "candidate_ids": ["metric:sales_amount", "metric:order_count"]
+          }
+        ]
+      },
+      "expectedValidation": {
+        "status": "CLARIFICATION_REQUIRED",
+        "reasonCodes": ["METRIC_AMBIGUITY"]
+      },
+      "expectedPolicy": null,
+      "expectedSql": null,
+      "expectedResult": null
+    },
+    {
+      "id": "unauthorized-gross-margin",
+      "question": "查询供应商毛利率明细",
+      "subject": {
+        "subjectId": "fixture-east-analyst",
+        "organizationId": "org-east-sales",
+        "roles": ["SALES_ANALYST"],
+        "attributes": [
+          { "name": "region", "value": "EAST" },
+          { "name": "data_clearance", "value": "INTERNAL" }
+        ],
+        "authorizationVersion": 1
+      },
+      "expectedRetrievalAssets": ["domain:retail_sales", "metric:sales_amount"],
+      "recordedIr": {
+        "contract_version": "1.0",
+        "ir_version": "1.0",
+        "query_id": "golden-denied-margin",
+        "semantic_model_version": "retail-sales-v1",
+        "metric_ids": ["metric:gross_margin"],
+        "dimension_ids": [],
+        "filters": [],
+        "limit": 10,
+        "domain_ids": ["retail_sales"],
+        "time_range": {
+          "field_id": "dimension:order_date",
+          "start": "2026-01-01",
+          "end": "2026-01-31",
+          "time_zone": "Asia/Shanghai",
+          "granularity": "MONTH"
+        },
+        "comparison": null,
+        "sorts": [],
+        "top_n": null,
+        "confidence": 0.99,
+        "clarification_state": "READY",
+        "ambiguities": []
+      },
+      "expectedValidation": { "status": "REJECTED", "reasonCodes": ["ASSET_UNAVAILABLE"] },
+      "expectedPolicy": null,
+      "expectedSql": null,
+      "expectedResult": null
+    }
+  ]
+}

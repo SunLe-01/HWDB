@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/clarification-request.schema.json",
+  "title": "ClarificationRequest",
+  "type": "object",
+  "$defs": {
+    "ClarificationQuestion": {
+      "type": "object",
+      "properties": {
+        "clarification_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "type": {
+          "type": "string",
+          "enum": [
+            "MISSING_TIME_RANGE",
+            "METRIC_AMBIGUITY",
+            "MULTIPLE_DOMAINS",
+            "SEMANTIC_VERSION_AMBIGUITY",
+            "SCHEMA_CONTEXT_UNAVAILABLE"
+          ]
+        },
+        "candidate_ids": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "maxItems": 16,
+          "uniqueItems": true
+        }
+      },
+      "required": ["clarification_id", "type", "candidate_ids"],
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "query_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "reason_codes": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+      "minItems": 1,
+      "maxItems": 16,
+      "uniqueItems": true
+    },
+    "questions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/ClarificationQuestion" },
+      "minItems": 1,
+      "maxItems": 16
+    }
+  },
+  "required": ["contract_version", "query_id", "reason_codes", "questions"],
+  "additionalProperties": false
+}

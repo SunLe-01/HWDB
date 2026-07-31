@@ -20,7 +20,8 @@ class InfrastructureManifestTests {
         Map<?, ?> services = map(compose.get("services"));
 
         assertThat(services.keySet().stream().map(Object::toString).toList())
-                .containsExactlyInAnyOrder("postgres", "redis", "api", "web");
+                .containsExactlyInAnyOrder(
+                        "postgres", "redis", "mysql", "model-stub", "query-proxy", "api", "web");
         for (Object serviceValue : services.values()) {
             Map<?, ?> service = map(serviceValue);
             assertThat(service.get("user").toString()).isNotEqualTo("root");
@@ -31,6 +32,9 @@ class InfrastructureManifestTests {
 
         Map<?, ?> networks = map(compose.get("networks"));
         assertThat(map(networks.get("metadata")).get("internal")).isEqualTo(true);
+        assertThat(map(networks.get("query-control")).get("internal")).isEqualTo(true);
+        assertThat(map(networks.get("analytics")).get("internal")).isEqualTo(true);
+        assertThat(map(networks.get("model")).get("internal")).isEqualTo(true);
         Map<?, ?> frontendNetwork = map(networks.get("frontend"));
         assertThat(frontendNetwork.get("driver")).isEqualTo("bridge");
         assertThat(frontendNetwork.containsKey("internal")).isFalse();
@@ -45,8 +49,13 @@ class InfrastructureManifestTests {
                 .containsExactlyInAnyOrder("metadata", "loopback");
         assertThat(networkNames(services.get("redis")))
                 .containsExactlyInAnyOrder("metadata", "loopback");
+        assertThat(networkNames(services.get("mysql")))
+                .containsExactlyInAnyOrder("analytics", "loopback");
+        assertThat(networkNames(services.get("model-stub"))).containsExactly("model");
+        assertThat(networkNames(services.get("query-proxy")))
+                .containsExactlyInAnyOrder("query-control", "analytics");
         assertThat(networkNames(services.get("api")))
-                .containsExactlyInAnyOrder("frontend", "metadata");
+                .containsExactlyInAnyOrder("frontend", "metadata", "query-control", "model");
         assertThat(networkNames(services.get("web"))).containsExactly("frontend");
     }
 
@@ -65,7 +74,8 @@ class InfrastructureManifestTests {
                                     || key.contains("QUERY_DATASOURCE_PASSWORD");
                         });
         assertThat(list(api.get("networks")).stream().map(Object::toString).toList())
-                .containsExactlyInAnyOrder("frontend", "metadata");
+                .containsExactlyInAnyOrder("frontend", "metadata", "query-control", "model")
+                .doesNotContain("analytics");
     }
 
     private static Map<?, ?> loadCompose() throws IOException {

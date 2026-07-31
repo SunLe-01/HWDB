@@ -5,9 +5,14 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/package.json
 RUN pnpm install --frozen-lockfile
+COPY contracts/typescript contracts/typescript
 COPY apps/web apps/web
+ARG HUAWEIDB_API_ORIGIN=http://api:8080
 ARG NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8080
+ARG NEXT_PUBLIC_SEMANTIC_MODEL_VERSION=retail-sales-v1
+ENV HUAWEIDB_API_ORIGIN=${HUAWEIDB_API_ORIGIN}
 ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
+ENV NEXT_PUBLIC_SEMANTIC_MODEL_VERSION=${NEXT_PUBLIC_SEMANTIC_MODEL_VERSION}
 RUN pnpm build:web
 
 FROM node:24-alpine

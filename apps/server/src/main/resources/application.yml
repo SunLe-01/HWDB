@@ -11,6 +11,14 @@ spring:
       connection-timeout: ${DATABASE_CONNECTION_TIMEOUT_MS:5000}
       maximum-pool-size: ${DATABASE_MAXIMUM_POOL_SIZE:10}
       minimum-idle: 0
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_SERVER_PORT:6379}
+      database: ${REDIS_DATABASE:0}
+      username: ${REDIS_USERNAME:huaweidb}
+      password: ${REDIS_PASSWORD}
+      timeout: ${REDIS_TIMEOUT:2s}
   flyway:
     enabled: true
     locations: classpath:db/migration/metadata
@@ -24,6 +32,19 @@ spring:
     properties:
       hibernate:
         default_schema: metadata
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  ai:
+    openai:
+      base-url: ${LLM_BASE_URL}
+      api-key: ${LLM_API_KEY}
+      # The gateway owns bounded retries. Keep the SDK request itself finite and non-retrying.
+      timeout: ${LLM_READ_TIMEOUT:60s}
+      max-retries: 0
+      chat:
+        options:
+          model: ${LLM_MODEL}
   threads:
     virtual:
       enabled: true
@@ -36,10 +57,17 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       show-details: never
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  tracing:
+    enabled: ${OBSERVABILITY_TRACING_ENABLED:true}
+    sampling:
+      probability: ${OBSERVABILITY_TRACE_SAMPLING_PROBABILITY:0.1}
 
 huaweidb:
   environment: ${HUAWEIDB_ENV}
@@ -63,10 +91,80 @@ huaweidb:
     model: ${LLM_MODEL}
     connect-timeout: ${LLM_CONNECT_TIMEOUT:5s}
     read-timeout: ${LLM_READ_TIMEOUT:60s}
+  schema-retrieval:
+    data-source-id: ${QUERY_DATASOURCE_ID:local-mysql-readonly}
+    maximum-chunks: ${SCHEMA_RAG_MAXIMUM_CHUNKS:12}
+    candidate-limit: ${SCHEMA_RAG_CANDIDATE_LIMIT:64}
+    maximum-chunk-characters: ${SCHEMA_RAG_MAXIMUM_CHUNK_CHARACTERS:1200}
+    embedding-dimensions: ${SCHEMA_RAG_EMBEDDING_DIMENSIONS:128}
+    embedding-version: ${SCHEMA_RAG_EMBEDDING_VERSION:local-hash-v1}
+    synchronization-interval: ${SCHEMA_SYNC_INTERVAL:15m}
+    include-comments: ${SCHEMA_RAG_INCLUDE_COMMENTS:false}
+  model-gateway:
+    prompt-version: ${LLM_PROMPT_VERSION:query-ir-v1}
+    structured-output-mode: ${LLM_STRUCTURED_OUTPUT_MODE:JSON_SCHEMA}
+    maximum-concurrent-requests: ${LLM_MAXIMUM_CONCURRENT_REQUESTS:8}
+    concurrency-acquire-timeout: ${LLM_CONCURRENCY_ACQUIRE_TIMEOUT:2s}
+    maximum-output-tokens: ${LLM_MAXIMUM_OUTPUT_TOKENS:4096}
+    maximum-retries: ${LLM_MAXIMUM_RETRIES:1}
+    temperature: 0
+  query-orchestration:
+    maximum-concurrent-queries: ${QUERY_ORCHESTRATION_MAXIMUM_CONCURRENT:8}
+    queue-capacity: ${QUERY_ORCHESTRATION_QUEUE_CAPACITY:64}
+    session-capacity: ${QUERY_ORCHESTRATION_SESSION_CAPACITY:500}
+    event-history-capacity: ${QUERY_ORCHESTRATION_EVENT_HISTORY_CAPACITY:64}
+    maximum-clarification-attempts: ${QUERY_ORCHESTRATION_MAXIMUM_CLARIFICATIONS:3}
+    emitter-timeout: ${QUERY_ORCHESTRATION_EMITTER_TIMEOUT:2m}
+  observability:
+    audit-retention: ${AUDIT_RETENTION:180d}
+    audit-cleanup-interval: ${AUDIT_CLEANUP_INTERVAL:24h}
+    query-p95-target-ms: ${QUERY_P95_TARGET_MS:5000}
+    maximum-error-rate: ${QUERY_MAXIMUM_ERROR_RATE:0.01}
+    concurrency-target: ${QUERY_CONCURRENCY_TARGET:20}
   security:
     jwt-signing-key: ${JWT_SIGNING_KEY}
     service-signing-key: ${SERVICE_SIGNING_KEY}
+    jwt-issuer: ${JWT_ISSUER:huaweidb-local}
+    jwt-audience: ${JWT_AUDIENCE:huaweidb-api}
+    access-token-ttl: ${JWT_ACCESS_TOKEN_TTL:15m}
+    refresh-token-ttl: ${JWT_REFRESH_TOKEN_TTL:7d}
+    clock-skew: ${JWT_CLOCK_SKEW:30s}
+  identity:
+    provider-mode: ${IDENTITY_PROVIDER_MODE:LOCAL}
+    local-login-enabled: ${LOCAL_IDENTITY_ENABLED:false}
+    dual-mode-deadline: ${IAM_DUAL_MODE_DEADLINE:}
+    east-analyst-password: ${IDENTITY_EAST_ANALYST_PASSWORD:}
+    south-manager-password: ${IDENTITY_SOUTH_MANAGER_PASSWORD:}
+    data-admin-password: ${IDENTITY_DATA_ADMIN_PASSWORD:}
+    oidc:
+      issuer-uri: ${IAM_OIDC_ISSUER:https://disabled.invalid}
+      jwk-set-uri: ${IAM_OIDC_JWK_SET_URI:https://disabled.invalid/jwks}
+      audience: ${IAM_OIDC_AUDIENCE:disabled}
+      subject-prefix: ${IAM_OIDC_SUBJECT_PREFIX:oidc-}
+      subject-claim: ${IAM_OIDC_SUBJECT_CLAIM:sub}
+      organization-claim: ${IAM_OIDC_ORGANIZATION_CLAIM:organization_id}
+      roles-claim: ${IAM_OIDC_ROLES_CLAIM:roles}
+      authorization-version-claim: ${IAM_OIDC_AUTHORIZATION_VERSION_CLAIM:authorization_version}
+      token-version-claim: ${IAM_OIDC_TOKEN_VERSION_CLAIM:token_version}
+      role-mappings:
+        hdb_sales_analyst: SALES_ANALYST
+        hdb_region_manager: REGION_MANAGER
+        hdb_data_admin: DATA_ADMIN
+      attribute-claim-mappings:
+        region: ${IAM_OIDC_REGION_CLAIM:region}
+        clearance: ${IAM_OIDC_CLEARANCE_CLAIM:clearance}
+      maximum-token-lifetime: ${IAM_OIDC_MAXIMUM_TOKEN_LIFETIME:15m}
+      accepted-token-types: ${IAM_OIDC_ACCEPTED_TOKEN_TYPES:at+jwt,JWT}
+  policy:
+    active-set-code: ${POLICY_ACTIVE_SET_CODE:local-default}
+    cache-maximum-size: ${POLICY_CACHE_MAXIMUM_SIZE:10000}
+    cache-ttl: ${POLICY_CACHE_TTL:5m}
   query-proxy:
     endpoint: ${QUERY_PROXY_ENDPOINT:http://127.0.0.1:8081}
+    service-identity: ${QUERY_PROXY_SERVICE_IDENTITY:huaweidb-server}
+    default-engine-id: ${QUERY_PROXY_DEFAULT_ENGINE_ID:mysql-primary}
+    domain-engine-routes:
+      retail_sales: ${QUERY_PROXY_RETAIL_SALES_ENGINE_ID:mysql-primary}
     connect-timeout: ${QUERY_PROXY_CONNECT_TIMEOUT:2s}
     read-timeout: ${QUERY_PROXY_READ_TIMEOUT:30s}
+    request-ttl: ${QUERY_PROXY_REQUEST_TTL:60s}

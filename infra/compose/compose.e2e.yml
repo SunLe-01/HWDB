@@ -1,0 +1,10 @@
+services:
+  query-proxy:
+    build:
+      context: ../../apps/query-proxy
+      dockerfile: Dockerfile.runtime
+
+  api:
+    build:
+      context: ../../apps/server
+      dockerfile: Dockerfile.runtime

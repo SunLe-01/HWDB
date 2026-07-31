@@ -1,5 +1,6 @@
 package com.huaweidb.config;
 
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.Locale;
 import org.springframework.beans.factory.SmartInitializingSingleton;
@@ -32,6 +33,11 @@ public class RuntimeProfileGuard implements SmartInitializingSingleton {
         if (properties.environment() == HuaweiDbProperties.RuntimeEnvironment.STAGING
                 && !"false".equalsIgnoreCase(debugSetting)) {
             throw new IllegalStateException("Debug mode is forbidden in staging");
+        }
+        if (properties.identity().providerMode() == HuaweiDbProperties.IdentityProviderMode.DUAL
+                && !properties.identity().acceptsLocalTokens(Instant.now())) {
+            throw new IllegalStateException(
+                    "The configured dual identity migration window expired");
         }
     }
 }

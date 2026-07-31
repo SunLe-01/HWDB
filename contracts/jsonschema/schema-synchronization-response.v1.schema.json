@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/schema-synchronization-response.schema.json",
+  "title": "SchemaSynchronizationResponse",
+  "type": "object",
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "data_source_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "snapshot_fingerprint": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "semantic_model_version": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "status": { "type": "string", "enum": ["UPDATED", "UNCHANGED"] },
+    "table_count": { "type": "integer", "minimum": 0 },
+    "column_count": { "type": "integer", "minimum": 0 },
+    "synchronized_at": { "type": "string", "format": "date-time" }
+  },
+  "required": ["contract_version", "data_source_id", "snapshot_fingerprint", "semantic_model_version", "status", "table_count", "column_count", "synchronized_at"],
+  "additionalProperties": false
+}

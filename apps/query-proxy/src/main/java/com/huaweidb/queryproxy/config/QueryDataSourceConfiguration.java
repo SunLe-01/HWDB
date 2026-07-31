@@ -1,5 +1,6 @@
 package com.huaweidb.queryproxy.config;
 
+import com.huaweidb.queryproxy.execution.QueryEngineRegistry;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import org.springframework.context.annotation.Bean;
@@ -10,23 +11,20 @@ public class QueryDataSourceConfiguration {
 
     @Bean(destroyMethod = "close")
     HikariDataSource queryDataSource(QueryProxyProperties properties) {
-        HikariConfig config = new HikariConfig();
-        config.setPoolName("huaweidb-query-readonly");
-        config.setJdbcUrl(properties.datasourceUrl());
-        config.setUsername(properties.datasourceUsername());
-        config.setPassword(properties.datasourcePassword().reveal());
-        config.setReadOnly(true);
-        config.setAutoCommit(true);
-        config.setMaximumPoolSize(properties.maximumPoolSize());
-        config.setMinimumIdle(0);
-        config.setConnectionTimeout(properties.connectionTimeout().toMillis());
-        config.setValidationTimeout(Math.min(properties.connectionTimeout().toMillis(), 5_000));
-        config.setInitializationFailTimeout(-1);
-        config.addDataSourceProperty("allowMultiQueries", false);
-        config.addDataSourceProperty("readOnlyPropagatesToServer", true);
-        config.addDataSourceProperty("useServerPrepStmts", true);
-        config.addDataSourceProperty("cachePrepStmts", true);
-        config.addDataSourceProperty("socketTimeout", properties.queryTimeout().toMillis());
+        QueryProxyProperties.EngineSettings defaultEngine =
+                properties.configuredEngines().stream()
+                        .filter(engine -> engine.engineId().equals(properties.defaultEngineId()))
+                        .findFirst()
+                        .orElseThrow(
+                                () -> new IllegalStateException("Default query engine is missing"));
+        HikariConfig config =
+                QueryEngineRegistry.dataSourceConfig(defaultEngine, "huaweidb-query-readonly");
         return new HikariDataSource(config);
+    }
+
+    @Bean(destroyMethod = "close")
+    QueryEngineRegistry queryEngineRegistry(
+            QueryProxyProperties properties, HikariDataSource queryDataSource) {
+        return new QueryEngineRegistry(properties, queryDataSource);
     }
 }

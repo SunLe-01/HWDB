@@ -22,6 +22,31 @@ jobs:
       - name: Verify Java baseline
         run: ./mvnw -B verify
 
+  security-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: chmod +x mvnw
+      - name: Run deterministic IR, policy, AST, and Proxy regression
+        run: >-
+          ./mvnw -B
+          -Dtest='*SecurityRegressionTests,*SecurityRegressionFixtureIntegrityTests'
+          -Dsurefire.failIfNoSpecifiedTests=false
+          test
+      - name: Upload security regression reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-regression-surefire-${{ github.run_id }}
+          path: '**/target/surefire-reports/**'
+          if-no-files-found: error
+          retention-days: 14
+
   web:
     runs-on: ubuntu-latest
     steps:
@@ -76,3 +101,16 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate local infrastructure manifest
         run: docker compose -f infra/compose/compose.yml config --quiet
+
+  container-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: chmod +x mvnw
+      - name: Verify PostgreSQL, MySQL, and Redis with Testcontainers
+        run: ./mvnw -B -Pe2e -pl tests/integration -am verify

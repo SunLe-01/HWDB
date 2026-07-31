@@ -36,7 +36,7 @@ services:
       - -ec
       - |
         umask 077
-        printf 'user default off\nuser huaweidb on >%s ~* +@read +@write +@connection +@pubsub +@scripting -@dangerous\n' "$${REDIS_PASSWORD}" > /tmp/users.acl
+        printf 'user default off\nuser huaweidb on >%s ~* +@read +@write +@connection +@pubsub +@scripting -@dangerous +info\n' "$${REDIS_PASSWORD}" > /tmp/users.acl
         exec redis-server --appendonly yes --aclfile /tmp/users.acl
     ports:
       - "127.0.0.1:${REDIS_PORT:-6379}:6379"
@@ -53,6 +53,95 @@ services:
       start_period: 5s
     restart: unless-stopped
 
+  mysql:
+    image: mysql:8.4.6
+    user: mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ADMIN_PASSWORD:?required}
+      QUERY_DATASOURCE_PASSWORD: ${QUERY_DATASOURCE_PASSWORD:?required}
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-3307}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ../mysql/init:/docker-entrypoint-initdb.d:ro
+      - ../mysql/fault/lock-table.sh:/opt/huaweidb/fault-lock.sh:ro
+    networks:
+      - analytics
+      - loopback
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysqladmin ping --silent --host=127.0.0.1 --user=root --password="$${MYSQL_ROOT_PASSWORD}"
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  model-stub:
+    build:
+      context: ../model-stub
+    environment:
+      PORT: 8082
+      STUB_TIMEOUT_MS: ${MODEL_STUB_TIMEOUT_MS:-5000}
+    user: node
+    networks:
+      - model
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8082/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  query-proxy:
+    build:
+      context: ../..
+      dockerfile: apps/query-proxy/Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DEBUG: "false"
+      HUAWEIDB_ENV: dev
+      HUAWEIDB_QUERY_PROXY_ADDRESS: 0.0.0.0
+      QUERY_DATASOURCE_URL: jdbc:mysql://mysql:3306/dbgpt_retail_analytics
+      QUERY_DATASOURCE_USERNAME: huaweidb_query_ro
+      QUERY_DATASOURCE_PASSWORD: ${QUERY_DATASOURCE_PASSWORD:?required}
+      QUERY_DATASOURCE_ID: local-mysql-readonly
+      QUERY_DATASOURCE_CONNECTION_TIMEOUT: ${QUERY_DATASOURCE_CONNECTION_TIMEOUT:-5s}
+      QUERY_DATASOURCE_QUERY_TIMEOUT: ${QUERY_DATASOURCE_QUERY_TIMEOUT:-30s}
+      QUERY_DATASOURCE_MAXIMUM_POOL_SIZE: ${QUERY_DATASOURCE_MAXIMUM_POOL_SIZE:-4}
+      SERVICE_SIGNING_KEY: ${SERVICE_SIGNING_KEY:?required}
+      QUERY_PROXY_TRUSTED_SERVICE_IDENTITY: huaweidb-server
+      QUERY_PROXY_ACCEPTED_POLICY_VERSIONS: local-v3
+      QUERY_PROXY_ALLOWED_TABLES: ${QUERY_PROXY_ALLOWED_TABLES:?required}
+      QUERY_PROXY_ALLOWED_FUNCTIONS: ${QUERY_PROXY_ALLOWED_FUNCTIONS:?required}
+      QUERY_PROXY_SIGNATURE_TOLERANCE: ${QUERY_PROXY_SIGNATURE_TOLERANCE:-60s}
+      QUERY_PROXY_MAXIMUM_REQUEST_LIFETIME: ${QUERY_PROXY_MAXIMUM_REQUEST_LIFETIME:-60s}
+      QUERY_PROXY_CACHE_TTL: ${QUERY_PROXY_CACHE_TTL:-30s}
+      QUERY_PROXY_MAXIMUM_ROWS: ${QUERY_PROXY_MAXIMUM_ROWS:-10000}
+      QUERY_PROXY_MAXIMUM_COST: ${QUERY_PROXY_MAXIMUM_COST:-1000000}
+      QUERY_PROXY_QUERIES_PER_MINUTE: ${QUERY_PROXY_QUERIES_PER_MINUTE:-60}
+      QUERY_PROXY_MAX_CONCURRENT_PER_SUBJECT: ${QUERY_PROXY_MAX_CONCURRENT_PER_SUBJECT:-2}
+      QUERY_PROXY_CACHE_MAXIMUM_SIZE: ${QUERY_PROXY_CACHE_MAXIMUM_SIZE:-1000}
+      QUERY_PROXY_DEFAULT_ENGINE_ID: ${QUERY_PROXY_DEFAULT_ENGINE_ID:-mysql-primary}
+      QUERY_PROXY_QUEUE_ACQUIRE_TIMEOUT: ${QUERY_PROXY_QUEUE_ACQUIRE_TIMEOUT:-2s}
+      QUERY_PROXY_MAXIMUM_COST_PER_MINUTE: ${QUERY_PROXY_MAXIMUM_COST_PER_MINUTE:-10000000}
+    user: "10001:10001"
+    networks:
+      - query-control
+      - analytics
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8081/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 15
+      start_period: 20s
+    restart: unless-stopped
+
   api:
     build:
       context: ../..
@@ -65,29 +154,72 @@ services:
       DATABASE_URL: jdbc:postgresql://postgres:5432/huaweidb_metadata
       DATABASE_USERNAME: huaweidb_metadata
       DATABASE_PASSWORD: ${DATABASE_PASSWORD:?required}
-      AUDIT_DATABASE_URL: jdbc:postgresql://postgres:5432/huaweidb_audit
+      AUDIT_DATABASE_URL: ${AUDIT_DATABASE_URL:-jdbc:postgresql://postgres:5432/huaweidb_audit}
       AUDIT_DATABASE_USERNAME: huaweidb_audit
       AUDIT_DATABASE_PASSWORD: ${AUDIT_DATABASE_PASSWORD:?required}
       REDIS_URL: redis://redis:6379/0
+      REDIS_HOST: redis
+      REDIS_SERVER_PORT: 6379
+      REDIS_DATABASE: 0
+      REDIS_USERNAME: huaweidb
       REDIS_PASSWORD: ${REDIS_PASSWORD:?required}
       LLM_BASE_URL: ${LLM_BASE_URL:?required}
       LLM_API_KEY: ${LLM_API_KEY:?required}
       LLM_MODEL: ${LLM_MODEL:?required}
+      LLM_STRUCTURED_OUTPUT_MODE: ${LLM_STRUCTURED_OUTPUT_MODE:-JSON_SCHEMA}
+      LLM_CONNECT_TIMEOUT: ${LLM_CONNECT_TIMEOUT:-5s}
+      LLM_READ_TIMEOUT: ${LLM_READ_TIMEOUT:-60s}
       JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?required}
       SERVICE_SIGNING_KEY: ${SERVICE_SIGNING_KEY:?required}
-      QUERY_PROXY_ENDPOINT: http://host.docker.internal:8081
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      IDENTITY_PROVIDER_MODE: ${IDENTITY_PROVIDER_MODE:-LOCAL}
+      LOCAL_IDENTITY_ENABLED: ${LOCAL_IDENTITY_ENABLED:-true}
+      IAM_DUAL_MODE_DEADLINE: ${IAM_DUAL_MODE_DEADLINE:-}
+      IAM_OIDC_ISSUER: ${IAM_OIDC_ISSUER:-https://disabled.invalid}
+      IAM_OIDC_JWK_SET_URI: ${IAM_OIDC_JWK_SET_URI:-https://disabled.invalid/jwks}
+      IAM_OIDC_AUDIENCE: ${IAM_OIDC_AUDIENCE:-disabled}
+      IAM_OIDC_SUBJECT_PREFIX: ${IAM_OIDC_SUBJECT_PREFIX:-oidc-}
+      IAM_OIDC_SUBJECT_CLAIM: ${IAM_OIDC_SUBJECT_CLAIM:-sub}
+      IAM_OIDC_ORGANIZATION_CLAIM: ${IAM_OIDC_ORGANIZATION_CLAIM:-organization_id}
+      IAM_OIDC_ROLES_CLAIM: ${IAM_OIDC_ROLES_CLAIM:-roles}
+      IAM_OIDC_AUTHORIZATION_VERSION_CLAIM: ${IAM_OIDC_AUTHORIZATION_VERSION_CLAIM:-authorization_version}
+      IAM_OIDC_TOKEN_VERSION_CLAIM: ${IAM_OIDC_TOKEN_VERSION_CLAIM:-token_version}
+      IAM_OIDC_REGION_CLAIM: ${IAM_OIDC_REGION_CLAIM:-region}
+      IAM_OIDC_CLEARANCE_CLAIM: ${IAM_OIDC_CLEARANCE_CLAIM:-clearance}
+      IAM_OIDC_MAXIMUM_TOKEN_LIFETIME: ${IAM_OIDC_MAXIMUM_TOKEN_LIFETIME:-15m}
+      IAM_OIDC_ACCEPTED_TOKEN_TYPES: ${IAM_OIDC_ACCEPTED_TOKEN_TYPES:-at+jwt,JWT}
+      IDENTITY_EAST_ANALYST_PASSWORD: ${IDENTITY_EAST_ANALYST_PASSWORD:?required}
+      IDENTITY_SOUTH_MANAGER_PASSWORD: ${IDENTITY_SOUTH_MANAGER_PASSWORD:?required}
+      IDENTITY_DATA_ADMIN_PASSWORD: ${IDENTITY_DATA_ADMIN_PASSWORD:?required}
+      QUERY_PROXY_ENDPOINT: ${QUERY_PROXY_ENDPOINT:-http://query-proxy:8081}
+      QUERY_PROXY_SERVICE_IDENTITY: ${QUERY_PROXY_SERVICE_IDENTITY:-huaweidb-server}
+      QUERY_PROXY_DEFAULT_ENGINE_ID: ${QUERY_PROXY_DEFAULT_ENGINE_ID:-mysql-primary}
+      QUERY_PROXY_RETAIL_SALES_ENGINE_ID: ${QUERY_PROXY_RETAIL_SALES_ENGINE_ID:-mysql-primary}
+      QUERY_PROXY_CONNECT_TIMEOUT: ${QUERY_PROXY_CONNECT_TIMEOUT:-2s}
+      QUERY_PROXY_READ_TIMEOUT: ${QUERY_PROXY_READ_TIMEOUT:-30s}
+      QUERY_PROXY_REQUEST_TTL: ${QUERY_PROXY_REQUEST_TTL:-60s}
+      OBSERVABILITY_TRACING_ENABLED: ${OBSERVABILITY_TRACING_ENABLED:-true}
+      OBSERVABILITY_TRACE_SAMPLING_PROBABILITY: ${OBSERVABILITY_TRACE_SAMPLING_PROBABILITY:-0.1}
+      AUDIT_RETENTION: ${AUDIT_RETENTION:-180d}
+      AUDIT_CLEANUP_INTERVAL: ${AUDIT_CLEANUP_INTERVAL:-24h}
+      QUERY_P95_TARGET_MS: ${QUERY_P95_TARGET_MS:-5000}
+      QUERY_MAXIMUM_ERROR_RATE: ${QUERY_MAXIMUM_ERROR_RATE:-0.01}
+      QUERY_CONCURRENCY_TARGET: ${QUERY_CONCURRENCY_TARGET:-20}
     user: "10001:10001"
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
     networks:
       - frontend
       - metadata
+      - query-control
+      - model
     depends_on:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      query-proxy:
+        condition: service_healthy
+      model-stub:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/actuator/health"]
@@ -102,7 +234,8 @@ services:
       context: ../..
       dockerfile: apps/web/Dockerfile
       args:
-        NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:${API_PORT:-8080}
+        HUAWEIDB_API_ORIGIN: http://api:8080
+        NEXT_PUBLIC_SEMANTIC_MODEL_VERSION: ${SEMANTIC_MODEL_VERSION:-retail-sales-v1}
     environment:
       HOSTNAME: 0.0.0.0
       PORT: 3000
@@ -127,6 +260,12 @@ networks:
     driver: bridge
   metadata:
     internal: true
+  query-control:
+    internal: true
+  analytics:
+    internal: true
+  model:
+    internal: true
   loopback:
     driver: bridge
     driver_opts:
@@ -135,3 +274,4 @@ networks:
 volumes:
   postgres-data:
   redis-data:
+  mysql-data:

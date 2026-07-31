@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/query-session-list.schema.json",
+  "title": "QuerySessionList",
+  "type": "object",
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "sessions": {
+      "type": "array",
+      "maxItems": 100,
+      "items": { "$ref": "query-session.v1.schema.json" }
+    }
+  },
+  "required": ["contract_version", "sessions"],
+  "additionalProperties": false
+}

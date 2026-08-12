@@ -530,6 +530,14 @@ class SharedContractTests {
 
     @Test
     void createsEveryNewBoundaryEnumAndRequestContract() {
+        assertThat(Arrays.stream(DevelopmentSessionRequest.Role.values()))
+                .allSatisfy(
+                        role -> {
+                            DevelopmentSessionRequest request =
+                                    new DevelopmentSessionRequest(ContractVersions.V1, role);
+                            assertThat(request.contractVersion()).isEqualTo(ContractVersions.V1);
+                            assertThat(request.role()).isEqualTo(role);
+                        });
         assertThat(Arrays.stream(PolicyEvaluationRequest.Action.values()))
                 .allSatisfy(
                         action ->

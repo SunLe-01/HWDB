@@ -21,7 +21,7 @@ import {
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ClarificationPanel } from "@/components/clarification-panel";
-import { LoginView } from "@/components/login-view";
+import { RoleSelectionView } from "@/components/role-selection-view";
 import { ResultView } from "@/components/result-view";
 import {
   ApiError,
@@ -31,13 +31,14 @@ import {
   getIdentity,
   listQueries,
   loadStoredTokens,
-  login,
   logout,
+  startDevelopmentSession,
   storeTokens,
   streamQueryEvents,
   submitQuery,
 } from "@/lib/api";
 import type {
+  DevelopmentSessionRequest,
   QueryClarificationAnswer,
   QuerySession,
   QuerySubmissionRequest,
@@ -195,11 +196,11 @@ export function QueryWorkspace() {
     [],
   );
 
-  const handleLogin = async (username: string, password: string) => {
+  const handleRoleSelection = async (role: DevelopmentSessionRequest["role"]) => {
     setBusy(true);
     setError(null);
     try {
-      const next = await login(username, password);
+      const next = await startDevelopmentSession(role);
       commitTokens(next);
       await loadWorkspace(next);
     } catch (cause) {
@@ -325,7 +326,7 @@ export function QueryWorkspace() {
   }
 
   if (tokens === null || identity === null) {
-    return <LoginView busy={busy} error={error} onLogin={handleLogin} />;
+    return <RoleSelectionView busy={busy} error={error} onSelect={handleRoleSelection} />;
   }
 
   const selectedIsActive = selected !== null && ACTIVE_STATES.has(selected.state);
@@ -400,9 +401,9 @@ export function QueryWorkspace() {
               <strong>{identity.subject_id}</strong>
               <span>{identity.roles.join(" / ") || "无角色"}</span>
             </div>
-            <button type="button" onClick={handleLogout} disabled={busy} title="退出登录">
+            <button type="button" onClick={handleLogout} disabled={busy} title="结束会话">
               <LogOut size={17} />
-              <span className="sr-only">退出登录</span>
+              <span className="sr-only">结束会话</span>
             </button>
           </div>
         </header>

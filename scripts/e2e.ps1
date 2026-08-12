@@ -96,17 +96,15 @@ function Invoke-ApiJson {
     }
 }
 
-function Login-E2eUser {
+function Start-E2eSession {
     param(
-        [string]$Username,
-        [string]$Password,
+        [string]$Role,
         [string]$Origin = "http://127.0.0.1:8080"
     )
 
-    return (Invoke-ApiJson -Method "POST" -Path "/auth/dev/login" -Origin $Origin -Body @{
+    return (Invoke-ApiJson -Method "POST" -Path "/auth/dev/session" -Origin $Origin -Body @{
         contract_version = "1.0"
-        username = $Username
-        password = $Password
+        role = $Role
     }).Body
 }
 
@@ -188,14 +186,13 @@ try {
     }
     & "$PSScriptRoot\health-check.ps1" -IncludeCompose
 
-    $webLogin = Login-E2eUser "east_sales_analyst" `
-        $env:IDENTITY_EAST_ANALYST_PASSWORD "http://127.0.0.1:3000"
-    if (-not $webLogin.access_token) {
-        throw "Web same-origin authentication proxy did not return an access token."
+    $webSession = Start-E2eSession "SALES_ANALYST" "http://127.0.0.1:3000"
+    if (-not $webSession.access_token) {
+        throw "Web same-origin session proxy did not return an access token."
     }
-    $admin = Login-E2eUser "data_admin" $env:IDENTITY_DATA_ADMIN_PASSWORD
-    $analyst = Login-E2eUser "east_sales_analyst" $env:IDENTITY_EAST_ANALYST_PASSWORD
-    $manager = Login-E2eUser "south_region_manager" $env:IDENTITY_SOUTH_MANAGER_PASSWORD
+    $admin = Start-E2eSession "DATA_ADMIN"
+    $analyst = Start-E2eSession "SALES_ANALYST"
+    $manager = Start-E2eSession "REGION_MANAGER"
     Invoke-ApiJson -Method "POST" -Path "/api/v1/schema/synchronize?version=retail-sales-v1" `
         -AccessToken $admin.access_token | Out-Null
 

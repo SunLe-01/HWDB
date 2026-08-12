@@ -26,10 +26,6 @@ import tools.jackson.databind.ObjectMapper;
 @ActiveProfiles("test")
 class IdentityPolicyApiIntegrationTests {
 
-    private static final String EAST_PASSWORD = "test-East-Analyst-7mQ2xR9v";
-    private static final String SOUTH_PASSWORD = "test-South-Manager-4nR8xP2v";
-    private static final String ADMIN_PASSWORD = "test-Data-Admin-9sT6Aa3k";
-
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
 
@@ -38,20 +34,20 @@ class IdentityPolicyApiIntegrationTests {
     private HikariDataSource auditDataSource;
 
     @Test
-    void rejectsMissingTamperedAndIncorrectCredentials() throws Exception {
+    void rejectsMissingTamperedAndInvalidRoleSessions() throws Exception {
         mockMvc.perform(get("/api/v1/identity/me"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error_code").value("AUTHENTICATION_FAILED"))
                 .andExpect(jsonPath("$.request_id").isString());
 
         mockMvc.perform(
-                        post("/auth/dev/login")
+                        post("/auth/dev/session")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(loginJson("east_sales_analyst", "incorrect-password")))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.error_code").value("AUTHENTICATION_FAILED"));
+                                .content(sessionJson("SYSTEM_ADMIN")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error_code").value("REQUEST_VALIDATION_FAILED"));
 
-        JsonNode tokens = login("east_sales_analyst", EAST_PASSWORD);
+        JsonNode tokens = startSession("SALES_ANALYST");
         String tampered = tokens.path("access_token").asText() + "x";
         mockMvc.perform(
                         get("/api/v1/identity/me")
@@ -62,7 +58,7 @@ class IdentityPolicyApiIntegrationTests {
 
     @Test
     void resolvesTrustedSubjectAndRejectsClientReportedAttributes() throws Exception {
-        JsonNode tokens = login("east_sales_analyst", EAST_PASSWORD);
+        JsonNode tokens = startSession("SALES_ANALYST");
         String accessToken = tokens.path("access_token").asText();
 
         mockMvc.perform(
@@ -75,6 +71,20 @@ class IdentityPolicyApiIntegrationTests {
                 .andExpect(jsonPath("$.attributes[2].name").value("region"))
                 .andExpect(jsonPath("$.attributes[2].value").value("EAST"))
                 .andExpect(jsonPath("$.authorization_version").value(1));
+
+        mockMvc.perform(
+                        post("/auth/dev/session")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                        {
+                                          "contract_version": "1.0",
+                                          "role": "DATA_ADMIN",
+                                          "region": "GLOBAL"
+                                        }
+                                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error_code").value("REQUEST_VALIDATION_FAILED"));
 
         mockMvc.perform(
                         post("/api/v1/policies/evaluate")
@@ -96,9 +106,7 @@ class IdentityPolicyApiIntegrationTests {
 
     @Test
     void returnsDifferentDeterministicConstraintsForSyntheticUsers() throws Exception {
-        JsonNode east =
-                evaluate(
-                        login("east_sales_analyst", EAST_PASSWORD), "QUERY", "domain:retail_sales");
+        JsonNode east = evaluate(startSession("SALES_ANALYST"), "QUERY", "domain:retail_sales");
         assertThat(east.path("effect").asText()).isEqualTo("ALLOW");
         assertThat(east.at("/data_constraints/row_filters/0/values/0").asText()).isEqualTo("EAST");
         assertThat(east.at("/data_constraints/column_masks/0/mask_type").asText())
@@ -106,11 +114,7 @@ class IdentityPolicyApiIntegrationTests {
         assertThat(east.at("/data_constraints/max_rows").asLong()).isEqualTo(1000);
         assertThat(east.at("/data_constraints/export_allowed").asBoolean()).isFalse();
 
-        JsonNode south =
-                evaluate(
-                        login("south_region_manager", SOUTH_PASSWORD),
-                        "QUERY",
-                        "domain:retail_sales");
+        JsonNode south = evaluate(startSession("REGION_MANAGER"), "QUERY", "domain:retail_sales");
         assertThat(south.at("/data_constraints/row_filters/0/values/0").asText())
                 .isEqualTo("SOUTH");
         assertThat(south.at("/data_constraints/column_masks/0/mask_type").asText())
@@ -119,16 +123,12 @@ class IdentityPolicyApiIntegrationTests {
         assertThat(south.at("/data_constraints/export_allowed").asBoolean()).isTrue();
         assertThat(south.at("/data_constraints/share_allowed").asBoolean()).isFalse();
 
-        JsonNode admin =
-                evaluate(login("data_admin", ADMIN_PASSWORD), "AUDIT", "domain:governance");
+        JsonNode admin = evaluate(startSession("DATA_ADMIN"), "AUDIT", "domain:governance");
         assertThat(admin.path("effect").asText()).isEqualTo("ALLOW");
         assertThat(admin.path("policy_version").asText()).isEqualTo("local-v1");
 
         JsonNode analystExport =
-                evaluate(
-                        login("east_sales_analyst", EAST_PASSWORD),
-                        "EXPORT",
-                        "domain:retail_sales");
+                evaluate(startSession("SALES_ANALYST"), "EXPORT", "domain:retail_sales");
         assertThat(analystExport.path("effect").asText()).isEqualTo("DENY");
         assertThat(analystExport.path("reason_codes").get(0).asText())
                 .isEqualTo("DENY_RBAC_EXPLICIT");
@@ -136,7 +136,7 @@ class IdentityPolicyApiIntegrationTests {
 
     @Test
     void rotatesRefreshTokensAndRevokesFamilyOnReplay() throws Exception {
-        JsonNode initial = login("east_sales_analyst", EAST_PASSWORD);
+        JsonNode initial = startSession("SALES_ANALYST");
         String initialRefresh = initial.path("refresh_token").asText();
 
         JsonNode rotated = refresh(initialRefresh, status().isOk());
@@ -154,7 +154,7 @@ class IdentityPolicyApiIntegrationTests {
 
     @Test
     void logoutInvalidatesAccessTokenAndWritesAuditEvidence() throws Exception {
-        JsonNode tokens = login("south_region_manager", SOUTH_PASSWORD);
+        JsonNode tokens = startSession("REGION_MANAGER");
         String accessToken = tokens.path("access_token").asText();
 
         mockMvc.perform(
@@ -178,12 +178,12 @@ class IdentityPolicyApiIntegrationTests {
         assertThat(count).isPositive();
     }
 
-    private JsonNode login(String username, String password) throws Exception {
+    private JsonNode startSession(String role) throws Exception {
         MvcResult result =
                 mockMvc.perform(
-                                post("/auth/dev/login")
+                                post("/auth/dev/session")
                                         .contentType(MediaType.APPLICATION_JSON)
-                                        .content(loginJson(username, password)))
+                                        .content(sessionJson(role)))
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$.token_type").value("Bearer"))
                         .andExpect(jsonPath("$.access_token").isString())
@@ -226,11 +226,11 @@ class IdentityPolicyApiIntegrationTests {
                 : objectMapper.readTree(result.getResponse().getContentAsByteArray());
     }
 
-    private static String loginJson(String username, String password) {
+    private static String sessionJson(String role) {
         return """
-                {"contract_version":"1.0","username":"%s","password":"%s"}
+                {"contract_version":"1.0","role":"%s"}
                 """
-                .formatted(username, password);
+                .formatted(role);
     }
 
     private static String refreshJson(String refreshToken) {

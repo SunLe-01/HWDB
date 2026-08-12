@@ -402,6 +402,11 @@ export interface ClarificationQuestion {
       ];
 }
 
+export interface DevelopmentSessionRequest {
+  contract_version: "1.0";
+  role: "SALES_ANALYST" | "REGION_MANAGER" | "DATA_ADMIN";
+}
+
 export type EnterpriseIdentityRevocationRequest = (
   | {
       token_id: string;
@@ -468,12 +473,6 @@ export interface QueryParameter {
   index: number;
   data_type: "STRING" | "INTEGER" | "DECIMAL" | "BOOLEAN" | "DATE" | "TIMESTAMP";
   value: string | null;
-}
-
-export interface LoginRequest {
-  contract_version: "1.0";
-  username: string;
-  password: string;
 }
 
 export interface LogoutRequest {

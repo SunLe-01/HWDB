@@ -109,7 +109,7 @@ class ApiSecurityConfiguration {
                                                 "/healthz",
                                                 "/api/v1/status",
                                                 "/actuator/health",
-                                                "/auth/dev/login",
+                                                "/auth/dev/session",
                                                 "/api/v1/auth/refresh")
                                         .permitAll()
                                         .requestMatchers("/actuator/prometheus")

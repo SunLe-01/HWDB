@@ -5,12 +5,12 @@ import com.huaweidb.audit.AuditRecorder;
 import com.huaweidb.config.HuaweiDbProperties;
 import com.huaweidb.contracts.v1.AuditEvent;
 import com.huaweidb.contracts.v1.ContractVersions;
+import com.huaweidb.contracts.v1.DevelopmentSessionRequest;
 import com.huaweidb.contracts.v1.TokenResponse;
 import com.huaweidb.identity.AuthenticatedIdentity;
 import com.huaweidb.identity.AuthenticationRejectedException;
 import com.huaweidb.identity.AuthenticationService;
 import com.huaweidb.identity.IdentityProvider;
-import com.huaweidb.identity.LocalPasswordCredential;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -49,17 +49,26 @@ class LocalAuthenticationService implements AuthenticationService {
 
     @Override
     @Transactional(noRollbackFor = AuthenticationRejectedException.class)
-    public TokenResponse login(LocalPasswordCredential credential) {
+    public TokenResponse startDevelopmentSession(DevelopmentSessionRequest.Role role) {
         try {
-            AuthenticatedIdentity identity = identityProvider.authenticate(credential);
+            if (!identitySettings.developmentSessionEnabled() || settingsModeIsOidcOnly()) {
+                throw new AuthenticationRejectedException();
+            }
+            String subjectId =
+                    switch (role) {
+                        case SALES_ANALYST -> "usr-east-analyst";
+                        case REGION_MANAGER -> "usr-south-manager";
+                        case DATA_ADMIN -> "usr-data-admin";
+                    };
+            AuthenticatedIdentity identity = identityProvider.resolveActiveIdentity(subjectId);
             TokenResponse response = issueTokenPair(identity, Instant.now());
             auditAuthentication(
                     identity.subjectContext().subjectId(),
                     AuditEvent.Outcome.SUCCESS,
-                    "AUTHENTICATED_LOCAL_PASSWORD");
+                    "DEVELOPMENT_SESSION_STARTED");
             return response;
         } catch (AuthenticationRejectedException exception) {
-            auditAuthentication(null, AuditEvent.Outcome.DENIED, "INVALID_LOCAL_CREDENTIALS");
+            auditAuthentication(null, AuditEvent.Outcome.DENIED, "DEVELOPMENT_SESSION_REJECTED");
             throw exception;
         }
     }

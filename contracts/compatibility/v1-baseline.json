@@ -129,9 +129,12 @@
         "expires_at"
       ]
     },
-    "login-request.v1.schema.json": {
-      "properties": ["contract_version", "username", "password"],
-      "required": ["contract_version", "username", "password"]
+    "development-session-request.v1.schema.json": {
+      "properties": ["contract_version", "role"],
+      "required": ["contract_version", "role"],
+      "enums": {
+        "role": ["SALES_ANALYST", "REGION_MANAGER", "DATA_ADMIN"]
+      }
     },
     "logout-request.v1.schema.json": {
       "properties": ["contract_version", "refresh_token"],

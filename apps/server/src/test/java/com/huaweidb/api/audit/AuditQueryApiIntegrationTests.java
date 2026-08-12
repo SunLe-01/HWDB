@@ -23,15 +23,12 @@ import tools.jackson.databind.ObjectMapper;
 @ActiveProfiles("test")
 class AuditQueryApiIntegrationTests {
 
-    private static final String ADMIN_PASSWORD = "test-Data-Admin-9sT6Aa3k";
-    private static final String ANALYST_PASSWORD = "test-East-Analyst-7mQ2xR9v";
-
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
 
     @Test
     void dataAdministratorCanPageEvidenceWithoutDuplicates() throws Exception {
-        String token = login("data_admin", ADMIN_PASSWORD);
+        String token = startSession("DATA_ADMIN");
         MvcResult first =
                 mockMvc.perform(
                                 get("/api/v1/audit/events")
@@ -56,13 +53,12 @@ class AuditQueryApiIntegrationTests {
         JsonNode secondPage = objectMapper.readTree(second.getResponse().getContentAsByteArray());
 
         assertThat(secondPage.at("/events/0/event_id").asText()).isNotEqualTo(firstEvent);
-        assertThat(secondPage.toString())
-                .doesNotContain("\"access_token\":", "\"refresh_token\":", ADMIN_PASSWORD);
+        assertThat(secondPage.toString()).doesNotContain("\"access_token\":", "\"refresh_token\":");
     }
 
     @Test
     void analystCannotReadAnyAuditEvidence() throws Exception {
-        String token = login("east_sales_analyst", ANALYST_PASSWORD);
+        String token = startSession("SALES_ANALYST");
 
         mockMvc.perform(
                         get("/api/v1/audit/events")
@@ -71,15 +67,15 @@ class AuditQueryApiIntegrationTests {
                 .andExpect(jsonPath("$.error_code").value("AUTHORIZATION_DENIED"));
     }
 
-    private String login(String username, String password) throws Exception {
+    private String startSession(String role) throws Exception {
         String body =
                 """
-                {"contract_version":"1.0","username":"%s","password":"%s"}
+                {"contract_version":"1.0","role":"%s"}
                 """
-                        .formatted(username, password);
+                        .formatted(role);
         MvcResult result =
                 mockMvc.perform(
-                                post("/auth/dev/login")
+                                post("/auth/dev/session")
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(body))
                         .andExpect(status().isOk())

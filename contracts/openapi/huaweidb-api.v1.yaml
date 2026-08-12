@@ -30,17 +30,17 @@ paths:
                 $ref: "../jsonschema/status-response.v1.schema.json"
         "500":
           $ref: "#/components/responses/InternalError"
-  /auth/dev/login:
+  /auth/dev/session:
     post:
       security: []
-      operationId: loginWithLocalIdentity
-      summary: Authenticate a synthetic development identity.
+      operationId: startDevelopmentSession
+      summary: Start a session with a fixed synthetic development role.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "../jsonschema/login-request.v1.schema.json"
+              $ref: "../jsonschema/development-session-request.v1.schema.json"
       responses:
         "200":
           description: Short-lived access token and rotating refresh token.
@@ -48,6 +48,8 @@ paths:
             application/json:
               schema:
                 $ref: "../jsonschema/token-response.v1.schema.json"
+        "400":
+          $ref: "#/components/responses/ValidationError"
         "401":
           $ref: "#/components/responses/AuthenticationError"
   /api/v1/auth/refresh:
@@ -544,8 +546,8 @@ components:
           schema:
             $ref: "../jsonschema/problem-detail.v1.schema.json"
   schemas:
-    LoginRequest:
-      $ref: "../jsonschema/login-request.v1.schema.json"
+    DevelopmentSessionRequest:
+      $ref: "../jsonschema/development-session-request.v1.schema.json"
     RefreshTokenRequest:
       $ref: "../jsonschema/refresh-token-request.v1.schema.json"
     LogoutRequest:

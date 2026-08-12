@@ -83,7 +83,7 @@ Grafana 面板位于 `infra/grafana/dashboards/query-governance.json`。指标�
 
 ## 5. OIDC 配置
 
-`IDENTITY_PROVIDER_MODE=OIDC` 时必须设置 `LOCAL_IDENTITY_ENABLED=false`，并提供：
+`IDENTITY_PROVIDER_MODE=OIDC` 时必须设置 `DEVELOPMENT_SESSION_ENABLED=false`，并提供：
 
 ```dotenv
 IAM_OIDC_ISSUER=https://iam.example.invalid
@@ -114,7 +114,7 @@ IAM_OIDC_ACCEPTED_TOKEN_TYPES=at+jwt,JWT
 迁移顺序：
 
 1. 在隔离环境验证 issuer/audience/JWK、角色/属性映射和本地身份等价策略矩阵。
-2. 设为 `DUAL`、关闭本地密码登录，并设置短期 `IAM_DUAL_MODE_DEADLINE`。
+2. 设为 `DUAL`、关闭开发角色会话，并设置短期 `IAM_DUAL_MODE_DEADLINE`。
 3. 观察认证拒绝、策略决策、撤销延迟和问数 Golden Query；不扩大角色映射。
 4. 截止前切到 `OIDC`，撤销残余本地 refresh family，保留配置与审计证据。
 5. 只有在截止前且确认企业 IAM 故障时才能回滚 `LOCAL`；回滚不得放宽策略或数据约束。

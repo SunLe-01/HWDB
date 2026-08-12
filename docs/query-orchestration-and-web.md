@@ -97,8 +97,8 @@ quoting to neutralize spreadsheet formula injection.
 
 ## Web authentication and transport
 
-Development login uses `/auth/dev/login`. Access and refresh tokens are held in React memory and
-`sessionStorage`; they are not placed in persistent `localStorage`. Passwords are never persisted.
+Development role selection uses `/auth/dev/session`. Access and refresh tokens are held in React
+memory and `sessionStorage`; they are not placed in persistent `localStorage`.
 Concurrent `401` responses share one refresh operation so rotating refresh tokens cannot race.
 
 The browser calls same-origin `/api` and `/auth` paths. Next.js rewrites them to

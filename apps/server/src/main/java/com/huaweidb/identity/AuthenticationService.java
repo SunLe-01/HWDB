@@ -1,10 +1,11 @@
 package com.huaweidb.identity;
 
+import com.huaweidb.contracts.v1.DevelopmentSessionRequest;
 import com.huaweidb.contracts.v1.TokenResponse;
 
 public interface AuthenticationService {
 
-    TokenResponse login(LocalPasswordCredential credential);
+    TokenResponse startDevelopmentSession(DevelopmentSessionRequest.Role role);
 
     TokenResponse refresh(String refreshToken);
 

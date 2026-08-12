@@ -39,7 +39,7 @@
 flowchart TB
     subgraph Browser[浏览器与 Next.js Web]
         U[用户输入自然语言问题]
-        LOGIN[开发登录或企业身份登录]
+        LOGIN[开发角色会话或企业身份登录]
         UI[Query Workspace]
         SSE[SSE 状态与结果消费]
         CLARIFY[澄清表单]
@@ -228,7 +228,7 @@ SUBMITTED -> GENERATING_IR -> COMPILING -> APPLYING_POLICY -> EXECUTING -> COMPL
 
 ### 6.1 登录、认证和请求上下文
 
-1. 本地开发登录通过 `POST /auth/dev/login`，企业模式可经 OIDC/IAM 适配器进入同一身份契约。
+1. 本地开发角色会话通过 `POST /auth/dev/session`，企业模式可经 OIDC/IAM 适配器进入同一身份契约。
 2. 服务端验证凭据或 Token 后，从服务端持久化数据解析 `subject_id`、组织、角色和组织属性。
 3. `SubjectContext` 由服务端创建，不能从查询请求体接收角色、区域或密级。
 4. `RequestContextWebFilter` 校验或生成 `request_id`、`trace_id`，写入响应头、MDC 和追踪上下文。

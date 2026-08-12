@@ -2,7 +2,7 @@ debug: false
 
 huaweidb:
   identity:
-    local-login-enabled: true
+    development-session-enabled: true
 
 logging:
   level:

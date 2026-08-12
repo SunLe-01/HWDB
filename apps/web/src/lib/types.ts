@@ -1,7 +1,7 @@
 export type {
   ApiProblemDetail,
   ClarificationQuestion,
-  LoginRequest,
+  DevelopmentSessionRequest,
   QueryClarificationAnswer,
   QueryResult,
   QuerySession,

@@ -73,12 +73,12 @@ function Invoke-Api {
     return Invoke-RestMethod @parameters
 }
 
-function Login-DrillUser {
-    param([string]$Username, [string]$Password)
+function Start-DrillSession {
+    param([string]$Role)
 
-    return (Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/auth/dev/login" `
+    return (Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/auth/dev/session" `
         -ContentType "application/json" -Body (@{
-            contract_version = "1.0"; username = $Username; password = $Password
+            contract_version = "1.0"; role = $Role
         } | ConvertTo-Json -Compress)).access_token
 }
 
@@ -144,8 +144,8 @@ try {
     } else {
         "jdbc:postgresql://postgres:5432/huaweidb_audit"
     }
-    $manager = Login-DrillUser "south_region_manager" $env:IDENTITY_SOUTH_MANAGER_PASSWORD
-    $analyst = Login-DrillUser "east_sales_analyst" $env:IDENTITY_EAST_ANALYST_PASSWORD
+    $manager = Start-DrillSession "REGION_MANAGER"
+    $analyst = Start-DrillSession "SALES_ANALYST"
 
     Set-ModelStubMode "timeout"
     $modelTimeout = Submit-AndWait -Token $manager -Prefix "fault-model-timeout"
@@ -219,13 +219,13 @@ finally {
         Invoke-Compose -Arguments @("up", "-d", "--force-recreate", "redis", "api")
         & "$PSScriptRoot\health-check.ps1" -IncludeCompose
         $recoveredManager =
-            Login-DrillUser "south_region_manager" $env:IDENTITY_SOUTH_MANAGER_PASSWORD
+            Start-DrillSession "REGION_MANAGER"
         $recoveredQuery =
             Submit-AndWait -Token $recoveredManager -Prefix "fault-recovery"
         if ($recoveredQuery.state -ne "COMPLETED") {
             throw "Recovered API did not complete a controlled query."
         }
-        $recoveredAdmin = Login-DrillUser "data_admin" $env:IDENTITY_DATA_ADMIN_PASSWORD
+        $recoveredAdmin = Start-DrillSession "DATA_ADMIN"
         $recoveryAudit =
             Invoke-Api -Method "GET" -Path "/api/v1/audit/events?page_size=100" `
                 -Token $recoveredAdmin

@@ -20,9 +20,6 @@ class UserEntity {
     @Column(name = "display_name", nullable = false, length = 128)
     private String displayName;
 
-    @Column(name = "password_hash", length = 128)
-    private String passwordHash;
-
     @Column(nullable = false, length = 16)
     private String status;
 
@@ -46,14 +43,6 @@ class UserEntity {
         return userId;
     }
 
-    String username() {
-        return username;
-    }
-
-    String passwordHash() {
-        return passwordHash;
-    }
-
     String status() {
         return status;
     }
@@ -64,14 +53,6 @@ class UserEntity {
 
     long authorizationVersion() {
         return authorizationVersion;
-    }
-
-    void initializePasswordHash(String encodedPassword) {
-        if (passwordHash != null) {
-            return;
-        }
-        passwordHash = encodedPassword;
-        updatedAt = Instant.now();
     }
 
     void incrementTokenVersion() {

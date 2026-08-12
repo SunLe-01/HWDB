@@ -165,5 +165,5 @@ JSON 对象。
 ./scripts/scan-secrets.ps1 -AllFiles
 ```
 
-本地黑盒验收需要先运行 `./scripts/dev-up.ps1`，再使用开发登录取得短期 access token。不得把
+本地黑盒验收需要先运行 `./scripts/dev-up.ps1`，再通过开发角色会话取得短期 access token。不得把
 密码或 token 写入文档、脚本、测试夹具或 shell 历史。

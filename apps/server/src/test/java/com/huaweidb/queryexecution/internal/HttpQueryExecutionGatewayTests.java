@@ -233,7 +233,7 @@ class HttpQueryExecutionGatewayTests {
                         Duration.ofMinutes(15),
                         Duration.ofDays(7),
                         Duration.ofSeconds(30)),
-                new HuaweiDbProperties.IdentitySettings(true, password, password, password),
+                new HuaweiDbProperties.IdentitySettings(true),
                 new HuaweiDbProperties.PolicySettings(
                         "local-default", 1_000, Duration.ofMinutes(5)),
                 new HuaweiDbProperties.QueryProxySettings(

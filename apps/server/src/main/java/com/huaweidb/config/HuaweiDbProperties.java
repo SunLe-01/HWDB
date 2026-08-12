@@ -106,12 +106,8 @@ public record HuaweiDbProperties(
             return false;
         }
         boolean validLocal =
-                environment != RuntimeEnvironment.STAGING
-                        && settings.localLoginEnabled()
-                        && SecretPolicy.isStrong(settings.eastAnalystPassword(), 16)
-                        && SecretPolicy.isStrong(settings.southManagerPassword(), 16)
-                        && SecretPolicy.isStrong(settings.dataAdminPassword(), 16);
-        boolean validOidc = !settings.localLoginEnabled() && validOidc(settings.oidc());
+                environment != RuntimeEnvironment.STAGING && settings.developmentSessionEnabled();
+        boolean validOidc = !settings.developmentSessionEnabled() && validOidc(settings.oidc());
         return switch (settings.providerMode()) {
             case LOCAL -> validLocal;
             case OIDC -> validOidc;
@@ -228,11 +224,8 @@ public record HuaweiDbProperties(
 
     public record IdentitySettings(
             @NotNull IdentityProviderMode providerMode,
-            boolean localLoginEnabled,
+            boolean developmentSessionEnabled,
             Instant dualModeDeadline,
-            @NotNull SecretValue eastAnalystPassword,
-            @NotNull SecretValue southManagerPassword,
-            @NotNull SecretValue dataAdminPassword,
             @NotNull @Valid OidcSettings oidc) {
 
         @ConstructorBinding
@@ -240,18 +233,11 @@ public record HuaweiDbProperties(
             Objects.requireNonNull(providerMode, "providerMode");
         }
 
-        public IdentitySettings(
-                boolean localLoginEnabled,
-                SecretValue eastAnalystPassword,
-                SecretValue southManagerPassword,
-                SecretValue dataAdminPassword) {
+        public IdentitySettings(boolean developmentSessionEnabled) {
             this(
                     IdentityProviderMode.LOCAL,
-                    localLoginEnabled,
+                    developmentSessionEnabled,
                     null,
-                    eastAnalystPassword,
-                    southManagerPassword,
-                    dataAdminPassword,
                     OidcSettings.disabled());
         }
 

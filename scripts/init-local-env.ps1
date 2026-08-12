@@ -22,10 +22,7 @@ function New-LocalSecret {
 
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $identityVariableNames = @(
-    "LOCAL_IDENTITY_ENABLED",
-    "IDENTITY_EAST_ANALYST_PASSWORD",
-    "IDENTITY_SOUTH_MANAGER_PASSWORD",
-    "IDENTITY_DATA_ADMIN_PASSWORD"
+    "DEVELOPMENT_SESSION_ENABLED"
 )
 $serverQueryProxyLines = @(
     "QUERY_PROXY_SERVICE_IDENTITY=huaweidb-server",
@@ -175,14 +172,8 @@ if ($existing.Count -eq $files.Count) {
     }
 
     if ($identityMissing) {
-        $eastAnalystPassword = New-LocalSecret
-        $southManagerPassword = New-LocalSecret
-        $dataAdminPassword = New-LocalSecret
         $identityLines = @(
-            "LOCAL_IDENTITY_ENABLED=true",
-            "IDENTITY_EAST_ANALYST_PASSWORD=$eastAnalystPassword",
-            "IDENTITY_SOUTH_MANAGER_PASSWORD=$southManagerPassword",
-            "IDENTITY_DATA_ADMIN_PASSWORD=$dataAdminPassword"
+            "DEVELOPMENT_SESSION_ENABLED=true"
         )
         $serverLines = @((Get-Content -LiteralPath $serverFile -Encoding UTF8) + $identityLines)
         $composeLines = @((Get-Content -LiteralPath $composeFile -Encoding UTF8) + $identityLines)
@@ -223,10 +214,6 @@ $jwtSigningKey = New-LocalSecret
 $serviceSigningKey = New-LocalSecret
 $queryPassword = New-LocalSecret
 $mysqlAdminPassword = New-LocalSecret
-$eastAnalystPassword = New-LocalSecret
-$southManagerPassword = New-LocalSecret
-$dataAdminPassword = New-LocalSecret
-
 $serverLines = @(
     "HUAWEIDB_ENV=dev",
     "SPRING_PROFILES_ACTIVE=dev",
@@ -247,10 +234,7 @@ $serverLines = @(
     $serverOperationalLines,
     "JWT_SIGNING_KEY=$jwtSigningKey",
     "SERVICE_SIGNING_KEY=$serviceSigningKey",
-    "LOCAL_IDENTITY_ENABLED=true",
-    "IDENTITY_EAST_ANALYST_PASSWORD=$eastAnalystPassword",
-    "IDENTITY_SOUTH_MANAGER_PASSWORD=$southManagerPassword",
-    "IDENTITY_DATA_ADMIN_PASSWORD=$dataAdminPassword",
+    "DEVELOPMENT_SESSION_ENABLED=true",
     "QUERY_PROXY_ENDPOINT=http://127.0.0.1:8081",
     $serverQueryProxyLines
 )
@@ -278,10 +262,7 @@ $composeLines = @(
     "LLM_MODEL=not-configured",
     "JWT_SIGNING_KEY=$jwtSigningKey",
     "SERVICE_SIGNING_KEY=$serviceSigningKey",
-    "LOCAL_IDENTITY_ENABLED=true",
-    "IDENTITY_EAST_ANALYST_PASSWORD=$eastAnalystPassword",
-    "IDENTITY_SOUTH_MANAGER_PASSWORD=$southManagerPassword",
-    "IDENTITY_DATA_ADMIN_PASSWORD=$dataAdminPassword",
+    "DEVELOPMENT_SESSION_ENABLED=true",
     "POSTGRES_PORT=5432",
     "REDIS_PORT=6379",
     "MYSQL_PORT=3307",

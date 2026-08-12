@@ -1,15 +1,12 @@
 package com.huaweidb.identity.internal;
 
-import com.huaweidb.config.HuaweiDbProperties;
 import com.huaweidb.contracts.v1.ContractVersions;
 import com.huaweidb.contracts.v1.SubjectContext;
 import com.huaweidb.identity.AuthenticatedIdentity;
 import com.huaweidb.identity.AuthenticationCredential;
 import com.huaweidb.identity.AuthenticationRejectedException;
 import com.huaweidb.identity.IdentityProvider;
-import com.huaweidb.identity.LocalPasswordCredential;
 import java.util.List;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,41 +17,21 @@ class LocalIdentityProvider implements IdentityProvider {
     private final OrganizationMembershipRepository membershipRepository;
     private final UserRoleRepository userRoleRepository;
     private final SubjectAttributeRepository attributeRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final HuaweiDbProperties properties;
 
     LocalIdentityProvider(
             UserRepository userRepository,
             OrganizationMembershipRepository membershipRepository,
             UserRoleRepository userRoleRepository,
-            SubjectAttributeRepository attributeRepository,
-            PasswordEncoder passwordEncoder,
-            HuaweiDbProperties properties) {
+            SubjectAttributeRepository attributeRepository) {
         this.userRepository = userRepository;
         this.membershipRepository = membershipRepository;
         this.userRoleRepository = userRoleRepository;
         this.attributeRepository = attributeRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.properties = properties;
     }
 
     @Override
-    @Transactional(readOnly = true, noRollbackFor = AuthenticationRejectedException.class)
-    public AuthenticatedIdentity authenticate(AuthenticationCredential credential) {
-        if (!properties.identity().localLoginEnabled()
-                || !(credential instanceof LocalPasswordCredential localCredential)) {
-            throw new AuthenticationRejectedException();
-        }
-        UserEntity user =
-                userRepository
-                        .findByUsername(localCredential.username())
-                        .orElseThrow(AuthenticationRejectedException::new);
-        if (!isActive(user)
-                || user.passwordHash() == null
-                || !passwordEncoder.matches(localCredential.password(), user.passwordHash())) {
-            throw new AuthenticationRejectedException();
-        }
-        return resolved(user);
+    public AuthenticatedIdentity authenticate(AuthenticationCredential ignored) {
+        throw new AuthenticationRejectedException();
     }
 
     @Override

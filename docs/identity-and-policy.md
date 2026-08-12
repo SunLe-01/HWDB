@@ -13,11 +13,10 @@ HDB-010/011 在单体内按 Spring Modulith 划分为 `identity`、`policy`、`a
 - PDP 默认拒绝。策略、属性或审计不可用时不降级为允许。
 - 策略表不保存 SQL、SpEL、MVEL 或脚本，只保存受约束枚举和结构化字段。
 
-## 2. 本地用户与密码
+## 2. 本地角色会话
 
-Flyway 只写入三个合成用户的非敏感身份、组织和属性，`password_hash` 初始为空。开发启动
-时，应用从 ignored 环境文件读取随机密码并用 BCrypt cost 12 初始化哈希；迁移、源码、
-镜像和日志均不包含密码或固定哈希。
+Flyway 写入三个合成用户的身份、组织和属性。开发或测试环境进入网站时选择角色，服务端
+将有限角色枚举映射到固定主体；浏览器不能提交用户 ID、组织、地域或任意角色。
 
 | 用户名 | 组织 | 角色 | 地域 | 密级 |
 | --- | --- | --- | --- | --- |
@@ -31,32 +30,21 @@ Flyway 只写入三个合成用户的非敏感身份、组织和属性，`passwo
 ./scripts/init-local-env.ps1
 ```
 
-脚本不会覆盖已有 Secret。旧配置缺少身份变量时，只会完整性检查后追加三组随机密码，
-终端不打印值。需要登录时将指定密码直接复制到剪贴板：
-
-```powershell
-./scripts/copy-local-identity-password.ps1 -User east_sales_analyst
-```
-
-若要重置本地种子密码，必须同时重建仅供开发使用的元数据库，避免环境 Secret 与已持久化
-哈希失配：先执行 `./scripts/dev-down.ps1 -RemoveVolumes`，删除三份 ignored
-`.env.*.local`，再运行 `./scripts/init-local-env.ps1` 和 `./scripts/dev-up.ps1`。该流程会删除
-全部本地 PostgreSQL/Redis 开发数据，不能用于共享或正式环境。
+脚本不会覆盖已有 Secret，并设置 `DEVELOPMENT_SESSION_ENABLED=true`。角色会话只允许在
+dev/test 环境启用，staging 配置会失败关闭。
 
 ## 3. 认证 API
 
-登录请求示例中的密码应来自剪贴板，不写入脚本、Shell 历史或仓库：
-
 ```http
-POST /auth/dev/login
+POST /auth/dev/session
 Content-Type: application/json
 
-{"contract_version":"1.0","username":"east_sales_analyst","password":"<clipboard>"}
+{"contract_version":"1.0","role":"SALES_ANALYST"}
 ```
 
 | 端点 | 鉴权 | 作用 |
 | --- | --- | --- |
-| `POST /auth/dev/login` | 公开，仅 dev/test 启用 | 校验 BCrypt，签发 token pair |
+| `POST /auth/dev/session` | 公开，仅 dev/test 启用 | 将固定角色映射到合成主体并签发 token pair |
 | `POST /api/v1/auth/refresh` | refresh token | 单次轮换 access/refresh token |
 | `POST /api/v1/auth/logout` | Bearer + refresh token | 撤销 refresh token 并提升 token version |
 | `GET /api/v1/identity/me` | Bearer | 返回服务器解析的 `SubjectContext` |
@@ -100,9 +88,9 @@ PDP 使用有界 Caffeine 本机缓存，默认最大 10000 项、TTL 5 分钟�
 的结果缓存也在实例内，并额外包含完整授权范围哈希、引擎、语义/策略版本、IR/AST、参数
 和掩码。
 
-认证成功/失败、access token 接受/拒绝、授权允许/拒绝、策略版本、稳定 reason code、
+会话创建成功/失败、access token 接受/拒绝、授权允许/拒绝、策略版本、稳定 reason code、
 行过滤数、掩码数和缓存命中均写入独立 `audit` 数据库。审计写入采用参数绑定和独立短连接
-池，不记录密码、JWT、refresh token、原始 SQL或客户端自报属性。认证或策略审计写入失败
+池，不记录 JWT、refresh token、原始 SQL或客户端自报属性。认证或策略审计写入失败
 时请求失败，不返回未审计的成功结果。
 
 ## 6. 企业 IAM 适配器
@@ -117,7 +105,7 @@ HDB-081 已提供 `LOCAL`、`OIDC`、`DUAL` 三种 Provider 模式。企业访�
 `token_version` 只允许单调增加。`DATA_ADMIN` 可调用
 `POST /api/v1/identity/revocations`，审计只记录是否撤销 token 和版本下限，不记录 `jti`。
 
-`DUAL` 只用于迁移已有本地会话，必须配置 `IAM_DUAL_MODE_DEADLINE`，且本地密码登录保持
+`DUAL` 只用于迁移已有本地会话，必须配置 `IAM_DUAL_MODE_DEADLINE`，且开发角色会话保持
 关闭。截止时间后本地 JWT、refresh 和 logout 都拒绝；运行中的实例也在每次 JWT 路由时
 检查截止时间。切换到 `OIDC` 后，PDP、Query IR、AST Policy 和 Proxy 不发生业务改动。
 详细配置和灰度流程见 `multi-engine-cost-and-enterprise-iam.md`。

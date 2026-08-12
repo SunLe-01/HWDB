@@ -15,12 +15,12 @@ Import-DotEnvFile (Join-Path $repositoryRoot ".env.server.local")
 $reportDirectory = Join-Path $repositoryRoot ".logs\hdb071"
 New-Item -ItemType Directory -Force -Path $reportDirectory | Out-Null
 
-function Login-LoadUser {
-    param([string]$Username, [string]$Password)
+function Start-LoadSession {
+    param([string]$Role)
 
-    $response = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/auth/dev/login" `
+    $response = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8080/auth/dev/session" `
         -ContentType "application/json" -Body (@{
-            contract_version = "1.0"; username = $Username; password = $Password
+            contract_version = "1.0"; role = $Role
         } | ConvertTo-Json -Compress)
     return $response.access_token
 }
@@ -63,9 +63,9 @@ function Start-LoadJob {
 }
 
 $tokens = @(
-    Login-LoadUser "east_sales_analyst" $env:IDENTITY_EAST_ANALYST_PASSWORD
-    Login-LoadUser "south_region_manager" $env:IDENTITY_SOUTH_MANAGER_PASSWORD
-    Login-LoadUser "data_admin" $env:IDENTITY_DATA_ADMIN_PASSWORD
+    Start-LoadSession "SALES_ANALYST"
+    Start-LoadSession "REGION_MANAGER"
+    Start-LoadSession "DATA_ADMIN"
 )
 $jobs = @()
 $results = @()

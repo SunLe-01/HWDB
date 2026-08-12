@@ -84,7 +84,7 @@ class HuaweiDbPropertiesTests {
                         "huaweidb.redis.url=rediss://redis:6379/0",
                         "huaweidb.llm.base-url=http://model-stub:8082/v1",
                         "huaweidb.query-proxy.endpoint=https://query-proxy:8081",
-                        "huaweidb.identity.local-login-enabled=false",
+                        "huaweidb.identity.development-session-enabled=false",
                         "debug=false")
                 .run(context -> assertThat(context).hasFailed());
     }
@@ -94,7 +94,7 @@ class HuaweiDbPropertiesTests {
         contextRunner
                 .withPropertyValues(
                         "huaweidb.identity.provider-mode=oidc",
-                        "huaweidb.identity.local-login-enabled=false",
+                        "huaweidb.identity.development-session-enabled=false",
                         "huaweidb.identity.oidc.issuer-uri=https://iam.test.invalid",
                         "huaweidb.identity.oidc.jwk-set-uri=https://iam.test.invalid/jwks",
                         "huaweidb.identity.oidc.audience=huaweidb-api")
@@ -103,7 +103,7 @@ class HuaweiDbPropertiesTests {
         contextRunner
                 .withPropertyValues(
                         "huaweidb.identity.provider-mode=oidc",
-                        "huaweidb.identity.local-login-enabled=false",
+                        "huaweidb.identity.development-session-enabled=false",
                         "huaweidb.identity.oidc.maximum-token-lifetime=2h")
                 .run(context -> assertThat(context).hasFailed());
     }
@@ -113,7 +113,7 @@ class HuaweiDbPropertiesTests {
         contextRunner
                 .withPropertyValues(
                         "huaweidb.identity.provider-mode=dual",
-                        "huaweidb.identity.local-login-enabled=false",
+                        "huaweidb.identity.development-session-enabled=false",
                         "huaweidb.identity.dual-mode-deadline=2099-01-01T00:00:00Z",
                         "huaweidb.identity.oidc.issuer-uri=https://iam.test.invalid",
                         "huaweidb.identity.oidc.jwk-set-uri=https://iam.test.invalid/jwks",
@@ -123,7 +123,7 @@ class HuaweiDbPropertiesTests {
         contextRunner
                 .withPropertyValues(
                         "huaweidb.identity.provider-mode=dual",
-                        "huaweidb.identity.local-login-enabled=false",
+                        "huaweidb.identity.development-session-enabled=false",
                         "huaweidb.identity.dual-mode-deadline=2000-01-01T00:00:00Z")
                 .run(context -> assertThat(context).hasFailed());
     }
@@ -173,10 +173,7 @@ class HuaweiDbPropertiesTests {
             "huaweidb.security.refresh-token-ttl=7d",
             "huaweidb.security.clock-skew=30s",
             "huaweidb.identity.provider-mode=local",
-            "huaweidb.identity.local-login-enabled=true",
-            "huaweidb.identity.east-analyst-password=test-East-Analyst-7mQ2xR9v",
-            "huaweidb.identity.south-manager-password=test-South-Manager-4nR8xP2v",
-            "huaweidb.identity.data-admin-password=test-Data-Admin-9sT6Aa3k",
+            "huaweidb.identity.development-session-enabled=true",
             "huaweidb.identity.oidc.issuer-uri=https://disabled.invalid",
             "huaweidb.identity.oidc.jwk-set-uri=https://disabled.invalid/jwks",
             "huaweidb.identity.oidc.audience=disabled",

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://huaweidb.internal/contracts/v1/development-session-request.schema.json",
+  "title": "DevelopmentSessionRequest",
+  "type": "object",
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "role": {
+      "type": "string",
+      "enum": ["SALES_ANALYST", "REGION_MANAGER", "DATA_ADMIN"]
+    }
+  },
+  "required": ["contract_version", "role"],
+  "additionalProperties": false
+}

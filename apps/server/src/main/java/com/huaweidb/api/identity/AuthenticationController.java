@@ -1,12 +1,11 @@
 package com.huaweidb.api.identity;
 
-import com.huaweidb.contracts.v1.LoginRequest;
+import com.huaweidb.contracts.v1.DevelopmentSessionRequest;
 import com.huaweidb.contracts.v1.LogoutRequest;
 import com.huaweidb.contracts.v1.RefreshTokenRequest;
 import com.huaweidb.contracts.v1.SubjectContext;
 import com.huaweidb.contracts.v1.TokenResponse;
 import com.huaweidb.identity.AuthenticationService;
-import com.huaweidb.identity.LocalPasswordCredential;
 import com.huaweidb.identity.SubjectContextAccessor;
 import jakarta.validation.Valid;
 import org.springframework.http.CacheControl;
@@ -31,11 +30,10 @@ public class AuthenticationController {
         this.subjectContextAccessor = subjectContextAccessor;
     }
 
-    @PostMapping("/auth/dev/login")
-    public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request) {
-        TokenResponse response =
-                authenticationService.login(
-                        new LocalPasswordCredential(request.username(), request.password()));
+    @PostMapping("/auth/dev/session")
+    public ResponseEntity<TokenResponse> startDevelopmentSession(
+            @Valid @RequestBody DevelopmentSessionRequest request) {
+        TokenResponse response = authenticationService.startDevelopmentSession(request.role());
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(response);
     }
 

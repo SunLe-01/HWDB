@@ -1,7 +1,6 @@
 package com.huaweidb.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.huaweidb.contracts.v1.ContractVersions;
 import com.huaweidb.contracts.v1.SubjectContext;
@@ -13,7 +12,6 @@ class IdentityProviderContractTests {
     @Test
     void w3ProviderUsesTheSameCallerContractAsLocalProviders() {
         AuthenticatedIdentity expected = identity();
-        IdentityProvider local = new FixedIdentityProvider(expected);
         IdentityProvider w3 =
                 new W3IdentityProvider(
                         new W3IdentityGateway() {
@@ -28,19 +26,12 @@ class IdentityProviderContractTests {
                             }
                         });
 
-        assertThat(authenticateSubject(local, new LocalPasswordCredential("user", "secret")))
-                .isEqualTo(expected.subjectContext());
         assertThat(authenticateSubject(w3, new FederatedCredential("signed-assertion")))
                 .isEqualTo(expected.subjectContext());
-        assertThatThrownBy(
-                        () -> w3.authenticate(new LocalPasswordCredential("user", "not-federated")))
-                .isInstanceOf(AuthenticationRejectedException.class);
     }
 
     @Test
     void sensitiveCredentialsNeverRenderTheirValues() {
-        assertThat(new LocalPasswordCredential("user", "sensitive-password").toString())
-                .doesNotContain("sensitive-password");
         assertThat(new FederatedCredential("sensitive-assertion").toString())
                 .doesNotContain("sensitive-assertion");
     }
@@ -61,19 +52,5 @@ class IdentityProviderContractTests {
                         List.of(new SubjectContext.SubjectAttribute("region", "EAST")),
                         1L),
                 1L);
-    }
-
-    private record FixedIdentityProvider(AuthenticatedIdentity identity)
-            implements IdentityProvider {
-
-        @Override
-        public AuthenticatedIdentity authenticate(AuthenticationCredential credential) {
-            return identity;
-        }
-
-        @Override
-        public AuthenticatedIdentity resolveActiveIdentity(String subjectId) {
-            return identity;
-        }
     }
 }

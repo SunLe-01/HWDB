@@ -40,7 +40,9 @@ class SharedContractTests {
                             "enterprise-identity-revocation-request.v1.schema.json",
                             EnterpriseIdentityRevocationRequest.class),
                     Map.entry("execute-approved-query.v1.schema.json", ExecuteApprovedQuery.class),
-                    Map.entry("login-request.v1.schema.json", LoginRequest.class),
+                    Map.entry(
+                            "development-session-request.v1.schema.json",
+                            DevelopmentSessionRequest.class),
                     Map.entry("logout-request.v1.schema.json", LogoutRequest.class),
                     Map.entry(
                             "natural-language-query-request.v1.schema.json",
@@ -312,9 +314,6 @@ class SharedContractTests {
 
     @Test
     void sensitiveAuthenticationContractsHaveRedactedStringRepresentations() {
-        assertThat(new LoginRequest(ContractVersions.V1, "user", "sensitive-password"))
-                .asString()
-                .doesNotContain("sensitive-password");
         assertThat(new RefreshTokenRequest(ContractVersions.V1, "sensitive-refresh-token"))
                 .asString()
                 .doesNotContain("sensitive-refresh-token");

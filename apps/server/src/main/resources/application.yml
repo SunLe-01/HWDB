@@ -131,11 +131,8 @@ huaweidb:
     clock-skew: ${JWT_CLOCK_SKEW:30s}
   identity:
     provider-mode: ${IDENTITY_PROVIDER_MODE:LOCAL}
-    local-login-enabled: ${LOCAL_IDENTITY_ENABLED:false}
+    development-session-enabled: ${DEVELOPMENT_SESSION_ENABLED:false}
     dual-mode-deadline: ${IAM_DUAL_MODE_DEADLINE:}
-    east-analyst-password: ${IDENTITY_EAST_ANALYST_PASSWORD:}
-    south-manager-password: ${IDENTITY_SOUTH_MANAGER_PASSWORD:}
-    data-admin-password: ${IDENTITY_DATA_ADMIN_PASSWORD:}
     oidc:
       issuer-uri: ${IAM_OIDC_ISSUER:https://disabled.invalid}
       jwk-set-uri: ${IAM_OIDC_JWK_SET_URI:https://disabled.invalid/jwks}

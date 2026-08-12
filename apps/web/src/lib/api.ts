@@ -1,6 +1,7 @@
 import { createSseParser, parseQueryEvent } from "@/lib/sse";
 import type {
   ApiProblemDetail,
+  DevelopmentSessionRequest,
   QueryClarificationAnswer,
   QuerySession,
   QuerySessionList,
@@ -69,10 +70,12 @@ export function storeTokens(tokens: TokenResponse | null) {
   }
 }
 
-export async function login(username: string, password: string): Promise<TokenResponse> {
-  return jsonRequest<TokenResponse>("/auth/dev/login", {
+export async function startDevelopmentSession(
+  role: DevelopmentSessionRequest["role"],
+): Promise<TokenResponse> {
+  return jsonRequest<TokenResponse>("/auth/dev/session", {
     method: "POST",
-    body: JSON.stringify({ contract_version: "1.0", username, password }),
+    body: JSON.stringify({ contract_version: "1.0", role }),
   });
 }
 
